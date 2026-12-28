@@ -7,14 +7,19 @@
 ## Из PyPI
 
 ```bash
-python -m pip install --upgrade raccode
+uv tool install raccode
 ```
 
-Python из дистрибутива Linux может ответить `externally-managed-environment`. Тогда поставьте пакет как отдельную программу:
+[uv](https://docs.astral.sh/uv/getting-started/installation/) держит пакет как отдельную программу. Обновить потом: `uv tool upgrade raccode`.
+
+Чтобы у всей команды была одна версия, добавьте его в зависимости разработки своего проекта. Точные версии тогда стоят в `uv.lock` проекта:
 
 ```bash
-pipx install raccode
+uv add --dev raccode
+uv run raccode
 ```
+
+Без uv: `python -m pip install --upgrade raccode`. Python из состава Linux может ответить `externally-managed-environment`, тогда возьмите uv или pipx.
 
 Ставить пакет в окружение проверяемого проекта не нужно. Кое-что нужно там только [команде `tests`](tests-command.ru.md).
 
@@ -23,14 +28,14 @@ pipx install raccode
 ```bash
 git clone https://github.com/di-mooon/raccode.git
 cd raccode
-python -m pip install --upgrade .
+uv tool install --force .
 ```
 
-Через pipx: `pipx install --force .`
+Ровно с теми версиями, с которыми идут тесты: `uv sync --locked --no-dev`, затем `uv run --no-dev raccode`. Без uv: `python -m pip install --upgrade .`
 
 ## Из файла или папки
 
-Один файл wheel: `python -m pip install --upgrade <файл>`. Зависимости pip возьмёт из своего обычного источника пакетов.
+Один файл wheel: `uv tool install --force <файл>`. Зависимости придут из обычного источника пакетов.
 
 Можно собрать пакет и все его зависимости в одну папку. Собирайте в клоне, на той же операционной системе и той же версии Python, что на компьютерах, куда будете ставить:
 
@@ -41,19 +46,18 @@ python -m pip wheel --wheel-dir <папка> .
 Поставить из неё:
 
 ```bash
-python -m pip install --no-index --find-links <папка> --upgrade raccode
+uv tool install --force --no-index --find-links <папка> raccode
 ```
 
 ## Проверить установку
 
 ```bash
-python -m pip check
 raccode --version
 ```
 
 ## Зависимости
 
-Отдельно ничего ставить не нужно: pip ставит всё вместе с пакетом, около 100 МБ на диске. Версии стоят в `pyproject.toml`, в списке `dependencies`.
+Отдельно ничего ставить не нужно: всё приходит вместе с пакетом, около 100 МБ на диске. Подходящие версии названы границами в `pyproject.toml`, в списке `dependencies`; в `uv.lock` стоят точные версии, с которыми идут тесты.
 
 | Пакет | Для чего | Без него | Лицензия |
 |---|---|---|---|
@@ -65,7 +69,7 @@ raccode --version
 
 Вместе с ними приходят другие: Django, `asgiref` и `sqlparse` (BSD), `django-stubs-ext` и `tomli` (MIT), `types-PyYAML` и `tzdata` (Apache-2.0), `typing-extensions` (PSF-2.0). `tomli` ставится только с Python 3.10, `tzdata` только в Windows.
 
-Ни одна зависимость не скопирована в этот пакет. pip ставит каждую из её источника, под её лицензией.
+Ни одна зависимость не скопирована в этот пакет. Каждая ставится из своего источника, под своей лицензией.
 
 ## Линтеры
 
@@ -74,7 +78,7 @@ raccode --version
 ## Собрать пакет
 
 ```bash
-python -m pip wheel --no-deps --wheel-dir dist .
+uv build
 ```
 
 Версия стоит в `__version__` файла `src/raccode/__init__.py`.

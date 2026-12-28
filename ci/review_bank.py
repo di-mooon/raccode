@@ -15,7 +15,7 @@ Run from the root of the repository:
     python ci/review_bank.py --update-baseline   # write the baseline from the current state
 Without --check the exit code is 0: this is a measurement. With --check: 0: no regression; 1: a form was caught and is
 missed now, a control sample was clean and is a false alarm now, a form is not in the baseline or a form of the baseline
-is not in the bank; 2: no ruff of the version in ci/requirements-ci.txt or no baseline file (nothing was checked).
+is not in the bank; 2: no ruff of the version in pyproject.toml or no baseline file (nothing was checked).
 """
 import argparse
 import ast
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BANK = Path(os.environ.get("REVIEW_BANK", str(ROOT / "ci" / "review_bank")))
 TOOLS = Path(os.environ.get("REVIEW_TOOLS", str(ROOT / "ci" / "launch")))
 BASELINE = ROOT / "ci" / "review_bank_baseline.json"
-REQUIREMENTS = ROOT / "ci" / "requirements-ci.txt"
+REQUIREMENTS = ROOT / "pyproject.toml"
 TIME_LIMIT_SECONDS = 300
 
 # Forms that only wemake-python-styleguide (WPS509) catches: review_checks.py does not repeat its rules.
@@ -103,12 +103,12 @@ def run(command, folder, environment=None):
 
 
 def required_ruff_version():
-    """The ruff version pinned in ci/requirements-ci.txt (ruff==X.Y.Z); None when the file does not pin it."""
+    """The ruff version pinned in pyproject.toml ("ruff==X.Y.Z"); None when the file does not pin it."""
     try:
         text = REQUIREMENTS.read_text(encoding="utf-8")
     except OSError:
         return None
-    match = re.search(r"^ruff==(\S+)", text, re.MULTILINE)
+    match = re.search(r'^\s*"ruff==([^"\s]+)"', text, re.MULTILINE)
     return match.group(1) if match else None
 
 
@@ -277,8 +277,8 @@ def main():
     if arguments.check or arguments.update_baseline:
         required, found = required_ruff_version(), found_ruff_version()
         if not required or found != required:
-            print("no ruff {}: found {}. Install it: pip install -r ci/requirements-ci.txt".format(
-                required or "(no version in ci/requirements-ci.txt)", found or "none"))
+            print("no ruff {}: found {}. Install it: uv sync".format(
+                required or "(no version in pyproject.toml)", found or "none"))
             return 2
         if arguments.update_baseline and arguments.kinds:
             print("--update-baseline writes the baseline of the whole bank: run it without numbers of kinds")

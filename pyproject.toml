@@ -27,7 +27,8 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 dynamic = ["version"]
-# The only list of what the package needs: pip installs all of it with the package. docs/install.md says what each is for and its licence.
+# The only list of what the package needs: it is installed with the package. docs/install.md says what each is for and its licence.
+# These are ranges, so that the package fits next to others; uv.lock holds the exact versions the tests run with.
 dependencies = [
     "tree-sitter>=0.25,<1",
     "tree-sitter-typescript>=0.23,<1",
@@ -49,6 +50,20 @@ Changelog = "https://github.com/di-mooon/raccode/blob/main/CHANGELOG.md"
 
 [project.scripts]
 "raccode" = "raccode.__main__:start"
+
+# What only the work on the package needs: `uv sync` installs it, a user does not get it
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "pytest>=8,<10",
+    "pytest-cov>=6,<8",
+    "pytest-django>=4.9,<5",
+    "django>=5.2,<7",
+]
+release = ["twine>=7,<8"]
+
+[tool.uv]
+build-constraint-dependencies = ["setuptools==84.2.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -636,7 +636,7 @@ def check_hooks_path(root):
             "Repair: git config core.hooksPath .githooks".format(value, why))
 
 
-PACKAGE_REL = ("src", "pyproject.toml")   # what pip installs
+PACKAGE_REL = ("src", "pyproject.toml")   # what a user installs
 PACKAGE_VERSION_PATTERN = re.compile(r'^__version__ = "([\d.]+)"', re.MULTILINE)
 
 
@@ -647,7 +647,7 @@ def package_version(text):
 
 
 def check_package_version(root, base_commit):
-    """The line __version__ is there; with a base: a changed package has a higher version, without it pip does not install
+    """The line __version__ is there; with a base: a changed package has a higher version, without it nobody gets
     the change."""
     version_file = package_source.package_folder(root) / "__init__.py"
     if not version_file.is_file():
@@ -668,19 +668,20 @@ def check_package_version(root, base_commit):
 
 
 DEPENDENCY_LISTS = re.compile(r"^dependencies = \[$.*?^\]|^\[project\.optional-dependencies\]$.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
+DEVELOPMENT_LISTS = re.compile(r"^\[dependency-groups\]$.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
 
 
 def check_test_dependencies(root):
-    """What only the tests need (ci/requirements-ci.txt) is no dependency of the package: pip would install it for everybody."""
-    tests, project = root / "ci" / "requirements-ci.txt", root / "pyproject.toml"
-    if not tests.is_file() or not project.is_file():
+    """What only the tests need ([dependency-groups]) is no dependency of the package: everybody would get it."""
+    project = root / "pyproject.toml"
+    if not project.is_file():
         return
     text = "\n".join(line for line in project.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
-    needed = {name_of_requirement(item) for part in DEPENDENCY_LISTS.findall(text) for item in re.findall(r"""["']([^"']+)["']""", part)}
-    for line in tests.read_text(encoding="utf-8").splitlines():
-        name = name_of_requirement(line)
-        if name and name in needed:
-            add_violation("pyproject.toml: only the tests need {} (ci/requirements-ci.txt), take it out of the dependencies of the package".format(name))
+    needed, tests = (dict.fromkeys(name_of_requirement(item) for part in pattern.findall(text) for item in re.findall(r"""["']([^"']+)["']""", part))
+                     for pattern in (DEPENDENCY_LISTS, DEVELOPMENT_LISTS))
+    for name in tests:
+        if name in needed:
+            add_violation("pyproject.toml: only the tests need {} ([dependency-groups]), take it out of the dependencies of the package".format(name))
 
 
 def name_of_requirement(text):

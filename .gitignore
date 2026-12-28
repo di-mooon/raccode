@@ -1,8 +1,8 @@
 .idea
 __pycache__/
 *.pyc
-# The environment for the tests of the command `tests`
-/.venv-tests/
+# The environment of `uv sync`, and another Python for the tests of the command `tests`
+/.venv
 /.venv-tests
 # The build of the package
 /build/

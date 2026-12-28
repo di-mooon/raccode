@@ -7,14 +7,19 @@ You need Python 3.10 or newer, and git to check a branch.
 ## From PyPI
 
 ```bash
-python -m pip install --upgrade raccode
+uv tool install raccode
 ```
 
-A Python that came with your Linux may answer `externally-managed-environment`. Then install the package as a separate program:
+[uv](https://docs.astral.sh/uv/getting-started/installation/) keeps the package as a separate program. A new version later: `uv tool upgrade raccode`.
+
+To give a whole team the same version, make it a development dependency of your project. The exact versions then stand in the `uv.lock` of the project:
 
 ```bash
-pipx install raccode
+uv add --dev raccode
+uv run raccode
 ```
+
+Without uv: `python -m pip install --upgrade raccode`. A Python that came with your Linux may answer `externally-managed-environment`; then use uv or pipx.
 
 The package does not have to be in the environment of the project you check. Only [the command `tests`](tests-command.md) needs something there.
 
@@ -23,16 +28,16 @@ The package does not have to be in the environment of the project you check. Onl
 ```bash
 git clone https://github.com/di-mooon/raccode.git
 cd raccode
-python -m pip install --upgrade .
+uv tool install --force .
 ```
 
-With pipx: `pipx install --force .`
+With exactly the versions the tests run with: `uv sync --locked --no-dev`, then `uv run --no-dev raccode`. Without uv: `python -m pip install --upgrade .`
 
 ## From a file or a folder
 
-One wheel file: `python -m pip install --upgrade <file>`. pip takes the dependencies from its usual source of packages.
+One wheel file: `uv tool install --force <file>`. The dependencies come from the usual source of packages.
 
-You can also put the package and all its dependencies into one folder. Do it in a clone, on the same operating system and with the same version of Python as on the computers where it will be installed:
+You can also put the package and all its dependencies into one folder. uv has no command for this, pip has. Do it in a clone, on the same operating system and with the same version of Python as on the computers where it will be installed:
 
 ```bash
 python -m pip wheel --wheel-dir <folder> .
@@ -41,19 +46,18 @@ python -m pip wheel --wheel-dir <folder> .
 Install from it:
 
 ```bash
-python -m pip install --no-index --find-links <folder> --upgrade raccode
+uv tool install --force --no-index --find-links <folder> raccode
 ```
 
 ## Check the installation
 
 ```bash
-python -m pip check
 raccode --version
 ```
 
 ## Dependencies
 
-You do not install anything by hand: pip brings all of it with the package, about 100 MB on the disk. The versions stand in `pyproject.toml`, in the list `dependencies`.
+You do not install anything by hand: all of it comes with the package, about 100 MB on the disk. `pyproject.toml` names the ranges of versions that fit, in the list `dependencies`; `uv.lock` holds the exact versions the tests run with.
 
 | Package | What it is for | Without it | Licence |
 |---|---|---|---|
@@ -65,7 +69,7 @@ You do not install anything by hand: pip brings all of it with the package, abou
 
 These packages bring others: Django, `asgiref` and `sqlparse` (BSD), `django-stubs-ext` and `tomli` (MIT), `types-PyYAML` and `tzdata` (Apache-2.0), `typing-extensions` (PSF-2.0). `tomli` comes only with Python 3.10, `tzdata` only on Windows.
 
-No dependency is copied into this package. pip installs each one from its own source, under its own licence.
+No dependency is copied into this package. Each one is installed from its own source, under its own licence.
 
 ## Linters
 
@@ -74,7 +78,7 @@ The package does not install linters. It runs those your project already uses: r
 ## Build the package
 
 ```bash
-python -m pip wheel --no-deps --wheel-dir dist .
+uv build
 ```
 
 The version is `__version__` in `src/raccode/__init__.py`.

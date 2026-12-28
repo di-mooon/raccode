@@ -4,7 +4,7 @@ This package is under the [MIT licence](LICENSE). It contains no source code of 
 
 Two tables of data were made by programs that read the sources of open libraries. They hold names of classes, functions and attributes, their base classes, and the types of results. This page names these libraries and gives the licence texts they ask for.
 
-The packages that pip installs together with this one are not a part of it. Each of them comes from its own source, under its own licence. [docs/install.md](https://github.com/di-mooon/raccode/blob/main/docs/install.md#dependencies) lists them.
+The packages that are installed together with this one are not a part of it. Each of them comes from its own source, under its own licence. [docs/install.md](https://github.com/di-mooon/raccode/blob/main/docs/install.md#dependencies) lists them.
 
 ## `data/model_library.txt`
 

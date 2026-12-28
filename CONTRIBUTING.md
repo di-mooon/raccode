@@ -8,25 +8,21 @@ If you want to change the code, this page says how. For a new rule, please open 
 
 ## Set up
 
-You need Python 3.10 or newer and git. In a clone of the repository:
+You need git and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv brings Python itself when it is missing. In a clone of the repository:
 
 ```bash
-python -m pip install -r ci/requirements-ci.txt .                 # what the package needs, and ruff
-python -m venv .venv-tests                                        # a place where small test projects run
-.venv-tests/bin/python -m pip install -r ci/requirements-ci.txt   # pytest, pytest-cov, pytest-django, Django
-git config core.hooksPath .githooks                               # once in a clone: checks before a commit and a push
+uv sync                               # Python and exactly the versions of uv.lock, in .venv
+git config core.hooksPath .githooks   # once in a clone: checks before a commit and a push
 ```
 
-On Windows the third line starts with `.venv-tests\Scripts\python`.
-
-The tests find `.venv-tests` themselves. Another Python is named by the environment variable `RACCODE_TEST_PYTHON`. Without both, the Python that runs the tests is taken; when it has no pytest and pytest-cov, the tests of the command `tests` fail and say what to install.
+The tests of the command `tests` start small projects with the same Python. Another one is named by the environment variable `RACCODE_TEST_PYTHON`, or it stands in `.venv-tests`. When it has no pytest and pytest-cov, these tests fail and say what to install.
 
 ## Run the checks
 
 ```bash
-python ci/unit_tests.py                         # all tests
-python ci/unit_tests.py test_rc_files           # the tests of one module
-python ci/check_package.py --base origin/main   # the catalogue, the pages in docs/, the version
+uv run python ci/unit_tests.py                         # all tests
+uv run python ci/unit_tests.py test_rc_files           # the tests of one module
+uv run python ci/check_package.py --base origin/main   # the catalogue, the pages in docs/, the version
 ```
 
 The tests run the sources of your clone, not the installed package. The hooks run the same checks: before a commit for the changed modules, before a push also whether the version was raised. Do not go around them with `--no-verify`.
@@ -66,17 +62,17 @@ In `ci/`: the tests (`unit/`), the checks of the repository (`check_package.py`)
 2. **Call the check** in `run.py` through `run_check`: in `check_python_logic` for a Python file, in `check_one_file` for other files. A rule in `files/` needs no call. It is a function that yields `Finding(CODE, "<kind>", path, line, message, fix, related)`, and it stands in `rules()` of its module; `related` names the other places it compared. Add its code to `CODES_OF_CHECK` there, so that `--only <CODE>` runs this check alone.
 3. **Describe the code** in `src/raccode/data/review-rules-catalog.json`. Take the next free number: `RVC` and three digits. A number is never changed and never used again.
 4. **Explain the rule** in `ci/rules_about.txt`, in English and in Russian: a title, what is wrong with the code and what it leads to, what to do. If you do not know Russian, write the English text twice and say so in the pull request: somebody will translate it.
-5. **Make the pages:** `python ci/check_package.py --update-docs`. Do not edit `docs/rules*.md` by hand.
+5. **Make the pages:** `uv run python ci/check_package.py --update-docs`. Do not edit `docs/rules*.md` by hand.
 6. **Write the forms** in `ci/unit/review_forms/<code>.py`: small pieces of code that must be flagged, and similar ones that must not. The second part is the more important one. Tests of single branches go into `ci/unit/test_review_checks*.py`; there `mock.patch.object(review_checks, "name")` replaces the name in every module.
-7. **Try the same mistake written differently** when the rule is about Python: `python ci/rule_forms_check.py <CODE> --show`. Add a pair in `ci/rule_forms/pairs/`:
+7. **Try the same mistake written differently** when the rule is about Python: `uv run python ci/rule_forms_check.py <CODE> --show`. Add a pair in `ci/rule_forms/pairs/`:
    - the mistake, and the same mistake the way other people write it (`also`);
    - at least five right repairs (`repaired`);
    - the same construct in a place where it is no mistake (`harmless`).
 
    The command prints a hole when the rule answers wrongly. Repair the rule and add the form to `ci/unit/review_forms/<code>.py`. If a hole has to stay, `--update` writes it into `ci/rule_forms/known_holes.json`.
-8. **Raise the version:** `__version__` in `src/raccode/__init__.py`, for each change under `src/` or in `pyproject.toml`. Without it pip does not install the change. A change that breaks [programs that start the checks](docs/settings.md#a-program-that-starts-the-checks) raises the first number. Say in [CHANGELOG.md](CHANGELOG.md) what changed for a user.
+8. **Raise the version:** `__version__` in `src/raccode/__init__.py`, for each change under `src/` or in `pyproject.toml`. Without it nobody gets the change. A change that breaks [programs that start the checks](docs/settings.md#a-program-that-starts-the-checks) raises the first number. Say in [CHANGELOG.md](CHANGELOG.md) what changed for a user.
 
-A new dependency goes into `pyproject.toml`, with a lower limit and an upper limit by the major version, and with its licence into the table of [docs/install.md](docs/install.md#dependencies).
+A new dependency goes into `pyproject.toml`, with a lower limit and an upper limit by the major version, and with its licence into the table of [docs/install.md](docs/install.md#dependencies). Then `uv lock` writes its exact version into `uv.lock`; commit both files. `uv lock --upgrade` takes newer versions of everything: a change of its own, with all tests.
 
 ## What a new rule needs
 

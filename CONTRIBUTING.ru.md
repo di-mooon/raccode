@@ -8,25 +8,21 @@
 
 ## Настроить
 
-Нужны Python 3.10 или новее и git. В клоне репозитория:
+Нужны git и [uv](https://docs.astral.sh/uv/getting-started/installation/). Если нет Python, uv поставит его сам. В клоне репозитория:
 
 ```bash
-python -m pip install -r ci/requirements-ci.txt .                 # что нужно пакету, и ruff
-python -m venv .venv-tests                                        # здесь идут маленькие проекты из тестов
-.venv-tests/bin/python -m pip install -r ci/requirements-ci.txt   # pytest, pytest-cov, pytest-django, Django
-git config core.hooksPath .githooks                               # один раз в клоне: проверки перед коммитом и push
+uv sync                               # Python и ровно те версии, что в uv.lock, в папку .venv
+git config core.hooksPath .githooks   # один раз в клоне: проверки перед коммитом и push
 ```
 
-В Windows третья строка начинается с `.venv-tests\Scripts\python`.
-
-Тесты сами находят `.venv-tests`. Другой Python называет переменная окружения `RACCODE_TEST_PYTHON`. Если нет ни того, ни другого, берётся Python, которым запущены тесты; без pytest и pytest-cov в нём тесты команды `tests` не проходят и говорят, что поставить.
+Тесты команды `tests` запускают маленькие проекты тем же Python. Другой называет переменная окружения `RACCODE_TEST_PYTHON`, или он лежит в `.venv-tests`. Без pytest и pytest-cov в нём эти тесты не проходят и говорят, что поставить.
 
 ## Запустить проверки
 
 ```bash
-python ci/unit_tests.py                         # все тесты
-python ci/unit_tests.py test_rc_files           # тесты одного модуля
-python ci/check_package.py --base origin/main   # каталог, страницы в docs/, версия
+uv run python ci/unit_tests.py                         # все тесты
+uv run python ci/unit_tests.py test_rc_files           # тесты одного модуля
+uv run python ci/check_package.py --base origin/main   # каталог, страницы в docs/, версия
 ```
 
 Тесты запускают исходники вашего клона, а не установленный пакет. Те же проверки делают hooks: перед коммитом для изменённых модулей, перед push ещё и поднята ли версия. Не обходите их через `--no-verify`.
@@ -66,17 +62,17 @@ python ci/check_package.py --base origin/main   # каталог, страниц
 2. **Вызовите проверку** в `run.py` через `run_check`: в `check_python_logic` для файла Python, в `check_one_file` для других файлов. Правилу из `files/` вызов не нужен. Это функция, которая отдаёт через yield `Finding(CODE, "<вид>", path, line, message, fix, related)` и стоит в `rules()` своего модуля; `related` называет другие места, с которыми она сравнивала. Добавьте её код в `CODES_OF_CHECK` там же, тогда `--only <CODE>` запустит только эту проверку.
 3. **Опишите код** в `src/raccode/data/review-rules-catalog.json`. Возьмите следующий свободный номер: `RVC` и три цифры. Номер никогда не меняют и не берут второй раз.
 4. **Объясните правило** в `ci/rules_about.txt` на английском и на русском: название, что не так с кодом и к чему это ведёт, что делать. Если не знаете одного из языков, напишите текст дважды на другом и скажите об этом в pull request: его переведут.
-5. **Соберите страницы:** `python ci/check_package.py --update-docs`. Файлы `docs/rules*.md` руками не правьте.
+5. **Соберите страницы:** `uv run python ci/check_package.py --update-docs`. Файлы `docs/rules*.md` руками не правьте.
 6. **Напишите формы** в `ci/unit/review_forms/<код>.py`: маленькие куски кода, о которых правило должно сказать, и похожие, о которых не должно. Вторая часть важнее. Тесты отдельных веток идут в `ci/unit/test_review_checks*.py`; там `mock.patch.object(review_checks, "name")` заменяет имя во всех модулях.
-7. **Попробуйте ту же ошибку в другой записи**, если правило о Python: `python ci/rule_forms_check.py <CODE> --show`. Добавьте пару в `ci/rule_forms/pairs/`:
+7. **Попробуйте ту же ошибку в другой записи**, если правило о Python: `uv run python ci/rule_forms_check.py <CODE> --show`. Добавьте пару в `ci/rule_forms/pairs/`:
    - ошибка и та же ошибка, как её пишут другие (`also`);
    - не меньше пяти верных исправлений (`repaired`);
    - та же конструкция там, где она не ошибка (`harmless`).
 
    Если правило ответило неверно, команда печатает дыру. Исправьте правило и добавьте форму в `ci/unit/review_forms/<код>.py`. Если дыра должна остаться, `--update` запишет её в `ci/rule_forms/known_holes.json`.
-8. **Поднимите версию:** `__version__` в `src/raccode/__init__.py` при каждом изменении в `src/` или в `pyproject.toml`. Без этого pip не поставит изменение. Если изменение ломает [программы, которые запускают проверки](docs/settings.ru.md#программа-которая-запускает-проверки), растёт первое число. Напишите в [CHANGELOG.ru.md](CHANGELOG.ru.md), что изменилось для пользователя.
+8. **Поднимите версию:** `__version__` в `src/raccode/__init__.py` при каждом изменении в `src/` или в `pyproject.toml`. Без этого изменение никто не получит. Если изменение ломает [программы, которые запускают проверки](docs/settings.ru.md#программа-которая-запускает-проверки), растёт первое число. Напишите в [CHANGELOG.ru.md](CHANGELOG.ru.md), что изменилось для пользователя.
 
-Новая зависимость идёт в `pyproject.toml` с нижней границей и верхней по старшему номеру версии, а с лицензией ещё и в таблицу [docs/install.ru.md](docs/install.ru.md#зависимости).
+Новая зависимость идёт в `pyproject.toml` с нижней границей и верхней по старшему номеру версии, а с лицензией ещё и в таблицу [docs/install.ru.md](docs/install.ru.md#зависимости). Затем `uv lock` запишет её точную версию в `uv.lock`; коммитьте оба файла. `uv lock --upgrade` берёт новые версии всего: это отдельное изменение, со всеми тестами.
 
 ## Что нужно новому правилу
 

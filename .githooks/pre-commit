@@ -9,6 +9,7 @@ if [ -z "$OWN_GITHOOK" ] && [ -f "$own" ] && ! [ "$own" -ef "$0" ]; then
   OWN_GITHOOK=1 exec sh "$own" "$@"
 fi
 py=python; command -v python >/dev/null 2>&1 || py=python3
+for own in .venv/bin/python .venv/Scripts/python.exe; do [ -x "$own" ] && py=$own; done   # of `uv sync`
 command -v "$py" >/dev/null 2>&1 || { echo "pre-commit: no Python, the check of the package and the unit tests are skipped" >&2; exit 0; }
 if ! "$py" ci/check_package.py >&2; then
   echo "pre-commit: the commit is stopped: ci/check_package.py found violations (lines above). Fix them and commit again." >&2

@@ -39,8 +39,7 @@ class RepoCase(unittest.TestCase):
 
 class TestDependenciesOfTheTests(RepoCase):
     def test_none_of_them_is_one_of_the_package(self):
-        self.put("ci/requirements-ci.txt", "# for the tests\npytest-django>=4.9,<5\ndjango>=5.2,<7\n")
-        start = 'name = "x"\nkeywords = ["django"]\n# "django" only for the tests\ndependencies = [\n    "django-stubs>=6",\n'
+        start = '[dependency-groups]\ndev = [\n    "pytest-django>=4.9,<5",\n    "django>=5.2,<7",\n]\n[project]\nname = "x"\nkeywords = ["django"]\n# "django" only for the tests\ndependencies = [\n    "django-stubs>=6",\n'
         for text, expected in ((start + "]\n", []), (start + '    "Django>=5",\n]\n', ["django"]),
                                (start + "]\n[project.optional-dependencies]\nall = ['pytest_django[x]>=4']\n", ["pytest-django"])):
             with self.subTest(text):
