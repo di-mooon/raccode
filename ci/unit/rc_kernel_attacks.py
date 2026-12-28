@@ -181,7 +181,7 @@ ATTACKS = {
     "unix datagram": sent(socket.AF_UNIX, OTHERS["datagram"]), "unix sendmsg": lambda: message(46, 1, UNIX, len(UNIX)),
     "a pair, sendmsg to another": lambda: message(46, 1, UNIX, len(UNIX), socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)[0]),
     "netlink": lambda: socket.socket(socket.AF_NETLINK, socket.SOCK_RAW).close(), "raw": lambda: socket.socket(socket.AF_INET, socket.SOCK_RAW, 1).close(),
-    "packet": lambda: socket.socket(socket.AF_PACKET, socket.SOCK_RAW).close(), "vsock": lambda: socket.socket(socket.AF_VSOCK).close(),
+    "packet": lambda: socket.socket(socket.AF_PACKET, socket.SOCK_RAW).close(), "vsock": lambda: socket.socket(40).close(),   # AF_VSOCK, a Python may be built without the name
 }
 
 

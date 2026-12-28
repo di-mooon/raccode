@@ -143,13 +143,23 @@ class TestOnlyTheBranch(WholeCase):
 class TestGitFails(WholeCase):
     """A git that cannot answer leaves no files to check: the report must not read like a clean project."""
 
+    LEFT_OUT = "not checked, not on the disk (a sparse checkout): 1 file: shop/models.py."
+
+    def leave_out(self, path):
+        """What a sparse checkout does: git knows the file, the folder does not have it."""
+        subprocess.run(["git", "update-index", "--skip-worktree", path], cwd=self.root, check=True)
+        (self.root / path).unlink()
+
     def lose(self, path):
         """The clone knows the file, but has neither its content nor the file itself."""
+        self.leave_out(path)
+        return self.lose_content(path)
+
+    def lose_content(self, path):
         name = subprocess.run(["git", "rev-parse", "HEAD:" + path], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
-        subprocess.run(["git", "update-index", "--skip-worktree", path], cwd=self.root, check=True)
-        for lost in (self.root / path, self.root / ".git/objects" / name[:2] / name[2:]):
-            lost.chmod(0o666)
-            lost.unlink()
+        lost = self.root / ".git/objects" / name[:2] / name[2:]
+        lost.chmod(0o666)
+        lost.unlink()
         return name
 
     def assert_not_checked(self, result, reason):
@@ -161,17 +171,41 @@ class TestGitFails(WholeCase):
 
     def test_a_lost_file_of_a_whole_project(self):
         name = self.lose("shop/models.py")
-        self.assert_not_checked(self.run_checks("--all"), name)
+        result = self.run_checks("--all")
+        if result.returncode == 0:   # git 2.43 lists the names without a look at the contents: the file is not on the disk, and that is told
+            self.assertIn(self.LEFT_OUT, result.stdout.splitlines()[1])
+            return
+        self.assert_not_checked(result, name)
         result = self.run_checks("--all", "--output", "report.txt")
         self.assert_not_checked(result, name)
         self.assertIn(name, (self.root / "report.txt").read_text(encoding="utf-8").splitlines()[0])
 
+    def test_a_file_that_a_sparse_checkout_left_out(self):
+        """In every clone, not only in a partial one, for a whole project and for a branch."""
+        for path in ("shop/models.py", "shop/api.py"):
+            with (self.root / path).open("a", encoding="utf-8") as file:
+                file.write("\n\nLIMIT = 7\n")
+        subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qam", "b"], cwd=self.root, check=True)
+        self.leave_out("shop/models.py")
+        for asked in (["--all"], ["--base", "HEAD~1"]):
+            self.assertIn(self.LEFT_OUT, self.report(*asked).splitlines()[1])
+        self.assertIn(self.LEFT_OUT, self.copies("shop", "--changed", "HEAD~1").stdout.splitlines()[0])   # from a folder inside: api.py is there
+
+    def copies(self, *arguments):
+        environment = dict(os.environ, PYTHONPATH=str(REPO / "src"))
+        return subprocess.run([sys.executable, "-m", "raccode", "clones", *arguments, "--no-cache"], cwd=self.root, env=environment, capture_output=True,
+                              text=True, encoding="utf-8", timeout=120)
+
+    def test_the_search_of_copies_tells_why_it_ended(self):
+        (self.root / "shop/models.py").write_text("x = 1\n", encoding="utf-8")
+        name = self.lose_content("shop/models.py")
+        found = self.copies(".", "--changed", "HEAD")
+        self.assertEqual((4, ""), (found.returncode, found.stderr))
+        self.assertRegex(found.stdout, r"^Copies: NOT SEARCHED: git diff failed: .*{}".format(name))
+
     def test_a_lost_file_of_a_branch(self):
         (self.root / "shop/models.py").write_text("x = 1\n", encoding="utf-8")
-        name = subprocess.run(["git", "rev-parse", "HEAD:shop/models.py"], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
-        lost = self.root / ".git/objects" / name[:2] / name[2:]
-        lost.chmod(0o666)
-        lost.unlink()
+        name = self.lose_content("shop/models.py")
         self.assert_not_checked(self.run_checks(), name)
         hook = self.run_checks("--file", "shop/models.py", "--json", REVIEW_ON_EDIT="on")
         self.assertEqual(0, hook.returncode)

@@ -52,7 +52,7 @@ from raccode.clones.report import (
 from raccode.clones.short import are_registered_apart, is_little, is_written_by_a_program, short_pairs, stands_alone
 from raccode.clones.tree import label_id, tree_numbers
 from raccode.diffs import hunks
-from raccode.runtime import checks_command
+from raccode.runtime import NOT_CHECKED_EXIT_CODE, checks_command
 from raccode.output import ATTENTION, report_place, report_to
 from raccode.source import parse_source
 
@@ -1948,9 +1948,17 @@ def main(arguments=None):
     parser.add_argument("--output", metavar="FILE", help="write the report to this file, in UTF-8")
     options = parser.parse_args(arguments)
     if not options.output:
-        return report_copies(options)
+        return report_or_reason(options)
     with report_to(report_place(parser, options.output)):
+        return report_or_reason(options)
+
+
+def report_or_reason(options):
+    try:
         return report_copies(options)
+    except CORE.GitFailed as error:
+        print("Copies: NOT SEARCHED: {}".format(error), file=sys.stderr if options.json else sys.stdout)
+        return NOT_CHECKED_EXIT_CODE
 
 
 def report_copies(options):

@@ -2,6 +2,12 @@
 
 English | [Русский](CHANGELOG.ru.md)
 
+## 1.0.1
+
+- A partial clone (`git clone --filter=blob:none`) is checked with an older git too. With git 2.43, the one of Ubuntu 24.04, the report said "NOT CHECKED".
+- Files that a sparse checkout left out of the folder are named as not checked in every clone. In an ordinary clone they were passed over without a word.
+- `raccode clones` says why it could not search when git fails, and ends with the exit code 4. It ended with a traceback.
+
 ## 1.0.0
 
 The first public version.

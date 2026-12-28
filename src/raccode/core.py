@@ -238,13 +238,13 @@ def read_check_mode(name):
 
 
 @holds_a_lock
-def run_process(command, input_text=None, working_folder=None, time_limit=SUBPROCESS_TIME_LIMIT_SECONDS):
+def run_process(command, input_text=None, working_folder=None, time_limit=SUBPROCESS_TIME_LIMIT_SECONDS, environment=None):
     """(exit code, output, error output); exit code None when the program is missing or did not finish in time."""
     try:
         with PROCESS_SLOTS:
             completed_process = subprocess.run(
                 without_reports(command) if command[0] == "git" else command, input=input_text.encode("utf-8") if input_text is not None else None, cwd=working_folder,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=time_limit,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=time_limit, env=environment,
             )
     except (OSError, subprocess.TimeoutExpired) as error:
         return None, "", str(error)
@@ -447,7 +447,7 @@ COMMIT_HASH = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 def files_not_here(base_commit, working_folder=None):
     """Files that differ from the base and whose contents, there or here, a partial clone (git clone --filter=blob:none) has not fetched."""
-    return frozenset().union(*missing_contents(base_commit, working_folder or os.getcwd())[:2])
+    return frozenset().union(*missing_contents(base_commit, working_folder or os.getcwd()))
 
 
 def is_partial_clone(working_folder):
@@ -456,9 +456,9 @@ def is_partial_clone(working_folder):
 
 @functools.lru_cache(maxsize=None)
 def missing_contents(base_commit, working_folder):
-    """(files whose contents of the base are missing, files whose contents of today are, files that a sparse checkout left out of the folder)"""
+    """(files whose contents of the base are missing, files whose contents of today are)"""
     if not is_partial_clone(working_folder):
-        return frozenset(), frozenset(), frozenset()
+        return frozenset(), frozenset()
     exit_code, output, error = run_process(["git", "diff", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff", "-z", base_commit], working_folder=working_folder)
     if exit_code != 0:
         raise GitFailed("this partial clone cannot be compared with the base: {}. {}".format(" ".join(error.split())[:500], how_to_fetch(base_commit)))
@@ -468,11 +468,31 @@ def missing_contents(base_commit, working_folder):
         for side, mode, name in zip((0, 1), (old_mode, new_mode), names):
             if name.strip("0") and mode != "160000":   # not a file on the disk that differs, not a submodule
                 paths_of[name].add((side, path))
-    _exit_code, output, _error = run_process(["git", "cat-file", "--batch-check"], input_text="".join(name + "\n" for name in sorted(paths_of)),
-                                             working_folder=working_folder)
-    missing = {place for line in output.splitlines() if line.endswith(" missing") for place in paths_of[line.split(" ")[0]]}
-    off_disk = {path for places in paths_of.values() for side, path in places if side == 1 and not os.path.lexists(os.path.join(working_folder, path))}
-    return *(frozenset(path for of, path in missing if of == side) for side in (0, 1)), frozenset(off_disk)
+    missing = {place for name in not_in_the_clone(sorted(paths_of), working_folder) for place in paths_of[name]}
+    return tuple(frozenset(path for of, path in missing if of == side) for side in (0, 1))
+
+
+def not_in_the_clone(names, working_folder):
+    """The objects of these names that the clone does not hold. An empty repository that reads the objects of this one is asked: in a partial clone
+    itself git 2.43 ends at the first missing object, a newer git names them all."""
+    if not names:
+        return []
+    objects = os.path.join(working_folder, read_git(["rev-parse", "--git-path", "objects"], working_folder).rstrip("\n"))
+    with tempfile.TemporaryDirectory() as empty:
+        os.mkdir(os.path.join(empty, "refs"))
+        for name, text in (("HEAD", "ref: refs/heads/main\n"), ("config", SHA256_REPOSITORY if len(names[0]) == 64 else "")):
+            with open(os.path.join(empty, name), "w", encoding="utf-8") as file:
+                file.write(text)
+        environment = dict(os.environ, GIT_DIR=empty, GIT_OBJECT_DIRECTORY=objects)
+        environment.pop("GIT_COMMON_DIR", None)
+        exit_code, output, error = run_process(["git", "cat-file", "--batch-check"], input_text="".join(name + "\n" for name in names),
+                                               working_folder=working_folder, environment=environment)
+    if exit_code != 0:
+        raise GitFailed("git cat-file failed: {}".format(error[:500]))
+    return [line.split(" ")[0] for line in output.splitlines() if line.endswith(" missing")]
+
+
+SHA256_REPOSITORY = "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = sha256\n"
 
 
 def run_git(arguments, working_folder=None):
@@ -480,9 +500,9 @@ def run_git(arguments, working_folder=None):
     return ask_git(arguments, working_folder)[0]
 
 
-def read_git(arguments):
+def read_git(arguments, working_folder=None):
     """The output of a git command that fails only when something is broken; then GitFailed, never an empty answer."""
-    output, error = ask_git(arguments)
+    output, error = ask_git(arguments, working_folder)
     if output is None:
         raise GitFailed("git {} failed: {}".format(arguments[0], error[:500]))
     return output
@@ -578,8 +598,8 @@ def first_things_to_say(asked, base_commit, taken, not_checked, paths=(), option
     def shown(files):
         return {path for path in files if not is_skipped_path(path) and (not paths or is_at_paths(path, paths))}
     left_out = shown(not_checked)
-    before, _today, off_disk = missing_contents(base_commit, os.getcwd()) if base_commit else ((), (), ())
-    unseen, absent = set(before) - left_out, shown(off_disk)
+    before, _today = missing_contents(base_commit, os.getcwd()) if base_commit else ((), ())
+    unseen, absent = set(before) - left_out, shown(files_off_the_disk(base_commit))
     return [text for text in (
         *(refused_base_texts(asked, taken, option) if not is_whole_project(base_commit) else ()),
         left_out and "not checked, " + uncompared_text(left_out, base_commit),
@@ -909,13 +929,25 @@ def tells_of(finding, paths):
     return is_at_paths(finding[1], paths) or any(is_at_paths(path, paths) for path in re.findall(r"([^\s()`'\"]+):\d+", finding[4]))
 
 
+def changed_paths(base_commit):
+    """New and changed files as git lists them, from the top folder of the repository, without submodules and deleted files."""
+    if not base_commit:
+        return []
+    output = read_git(["diff", "--no-color", "--no-ext-diff", "--name-only", "--no-renames", "--ignore-submodules=all", "--diff-filter=AM", "-z", base_commit])
+    return [path for path in output.split("\0") if path]
+
+
+def files_off_the_disk(base_commit):
+    """Changed files that a sparse checkout left out of the folder: git lists them, and nobody can read them there."""
+    absent = [path for path in changed_paths(base_commit) if not os.path.lexists(path)]
+    top_folder = (run_git(["rev-parse", "--show-toplevel"]) or "").rstrip("\n") if absent else ""
+    return [path for path in absent if not os.path.lexists(os.path.join(top_folder, path))]
+
+
 def list_changed_files(base_commit, skipped_reasons=None):
     """Changed and untracked files of the project's own code; skipped_reasons (a Counter) gets why the others were left out."""
-    changed_output = ""
-    if base_commit:
-        changed_output = read_git(["diff", "--no-color", "--no-ext-diff", "--name-only", "--no-renames", "--diff-filter=AM", "-z", base_commit])
     untracked_output = read_git(["ls-files", "--others", "--exclude-standard", "-z"])
-    file_paths = set(changed_output.split("\0")) | set(untracked_output.split("\0"))
+    file_paths = {*changed_paths(base_commit), *untracked_output.split("\0")}
     own_paths = []
     for path in sorted(path for path in file_paths if path and os.path.isfile(path)):
         reason = skipped_path_reason(path) or ("excluded by the settings of the project" if is_excluded(path) else "")
