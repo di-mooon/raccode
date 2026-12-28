@@ -59,7 +59,7 @@ def has_modules(*names):
 def require_pytest():
     """Without pytest these tests check nothing: they fail and are not skipped in silence."""
     if not has_modules("pytest", "pytest_cov"):
-        raise AssertionError("no pytest and pytest-cov in {}. Install: python -m venv .venv-tests, then .venv-tests/bin/python -m pip install -r ci/requirements-ci.txt, or RACCODE_TEST_PYTHON=<a python that has them>".format(PYTHON))
+        raise AssertionError("no pytest and pytest-cov in {}. Install: uv sync, then uv run python ci/unit_tests.py, or RACCODE_TEST_PYTHON=<a python that has them>".format(PYTHON))
 
 
 def write(folder, files):

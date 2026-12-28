@@ -23,6 +23,7 @@ import time
 from raccode.runtime import PACKAGE_FOLDER
 
 ENGINE_VARIABLE = "RACCODE_ENGINE"      # path of the pyrefly program, for a copy outside of this environment
+PACKAGE_NAME = "raccode"
 PACKAGES_VARIABLE = "RACCODE_PACKAGES"  # folders with the packages of the project, os.pathsep between them
 REPORT_FORMAT = 1
 ENVIRONMENT_FOLDERS = (".venv", "venv", "env", ".env", "virtualenv")
@@ -43,26 +44,32 @@ def missing():
 
 
 def install_command():
-    """pip of the Python that runs this package, from the folder it was installed from: the package is not published, and its name in a
-    public index would give the first person who takes it the right to run code here. A Python of a Linux distribution refuses pip (PEP 668)."""
-    source, python = '"{}"'.format(package_source().replace(os.sep, "/")), sys.executable.replace(os.sep, "/")
+    """What made the environment of this package brings the engine too: uv tool, uv pip where the environment has no pip, or pip. A Python of a Linux
+    distribution refuses pip (PEP 668): there the package becomes a separate program."""
+    source, python = package_source(), sys.executable.replace(os.sep, "/")
+    source = source if source == PACKAGE_NAME else '"{}"'.format(source.replace(os.sep, "/"))
     python = '"{}"'.format(python) if " " in python else python
+    if os.path.isfile(os.path.join(sys.prefix, "uv-receipt.toml")):
+        return "uv tool install --reinstall {}".format(source)
     if sys.prefix == sys.base_prefix and os.path.isfile(os.path.join(sysconfig.get_path("stdlib"), "EXTERNALLY-MANAGED")):
-        return "pipx install --force --python {} {}".format(python, source)
+        return "uv tool install --force --python {} {}".format(python, source)
+    if importlib.util.find_spec("pip") is None:
+        return "uv pip install --python {} --upgrade {}".format(python, source)
     return "{} -m pip install --upgrade {}".format(python, source)
 
 
 def package_source():
+    """The folder or file it was installed from, the name of the package when it came from an index."""
     folder = os.path.dirname(os.path.dirname(PACKAGE_FOLDER))
     if os.path.isfile(os.path.join(folder, "pyproject.toml")):   # it runs from the clone
         return folder
     from urllib.parse import urlsplit
     from urllib.request import url2pathname
     try:
-        origin = json.loads(importlib.metadata.distribution("raccode").read_text("direct_url.json") or "{}").get("url", "")
+        origin = json.loads(importlib.metadata.distribution(PACKAGE_NAME).read_text("direct_url.json") or "{}").get("url", "")
     except (importlib.metadata.PackageNotFoundError, ValueError):
         origin = ""
-    return url2pathname(urlsplit(origin).path) if origin.startswith("file:") else "<the file or folder you were given>"
+    return url2pathname(urlsplit(origin).path) if origin.startswith("file:") else PACKAGE_NAME
 
 
 def program():

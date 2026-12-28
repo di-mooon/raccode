@@ -1,6 +1,7 @@
 """graph/: who calls a definition, what hides the other calls."""
 import atexit
 import contextlib
+import importlib.util
 import io
 import json
 import ntpath
@@ -8,6 +9,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -792,8 +794,19 @@ class Command(unittest.TestCase):
             os.environ.pop(engine.ENGINE_VARIABLE, None)
             code, text = self.ask("callers", "Square.area")
         self.assertEqual((code, text.count("pyrefly")), (command.NO_ENGINE, 1))
-        self.assertRegex(text.split("\n")[0], r'pyrefly is not installed: (\S+ -m pip install --upgrade|pipx install --force --python \S+) "/[^"]+"$')
+        self.assertRegex(text.split("\n")[0], r'pyrefly is not installed: (\S+ -m pip install --upgrade|uv tool install --force --python \S+|uv pip install --python \S+ --upgrade) "/[^"]+"$')
         self.assertIn("uses.py:5 in of_square (possible: ", text)
+
+    def test_the_installer_of_this_environment(self):
+        """An environment of uv has no pip: a command with pip would only fail."""
+        python = sys.executable.replace(os.sep, "/")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(engine.sys, "prefix", folder), mock.patch.object(engine, "package_source", return_value="raccode"):
+            self.assertEqual(engine.install_command(), "{} -m pip install --upgrade raccode".format(python) if importlib.util.find_spec("pip")
+                             else "uv pip install --python {} --upgrade raccode".format(python))
+            with mock.patch.object(engine.importlib.util, "find_spec", return_value=None):
+                self.assertEqual(engine.install_command(), "uv pip install --python {} --upgrade raccode".format(python))
+            with open(os.path.join(folder, "uv-receipt.toml"), "w", encoding="utf-8"):
+                self.assertEqual(engine.install_command(), "uv tool install --reinstall raccode")
 
     def test_engine_named_wrongly(self):
         with mock.patch.dict(os.environ, {engine.ENGINE_VARIABLE: os.path.join(self.project.root, "nothing")}):

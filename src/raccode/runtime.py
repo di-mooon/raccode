@@ -24,7 +24,7 @@ FROM_THE_BASE = "base"
 MARK_COMMAND_VARIABLE = "RACCODE_MARK_COMMAND"     # what to run for a wrong finding, with {code} and {place}
 COMMAND_VARIABLE = "RACCODE_COMMAND"               # how the reader of the report starts the checks
 # A project without a virtualenv has its Django, ruff and flake8 in the Python of the program that starts the checks, not in the
-# environment of this package (the command raccode installed by pipx).
+# environment of this package (the command raccode installed by uv tool or pipx).
 PYTHON_VARIABLE = "RACCODE_PYTHON"
 PASSED_FILES = {SETTINGS_FILE_VARIABLE: dict, DEFAULTS_FILE_VARIABLE: dict, DECISIONS_FILE_VARIABLE: dict, PROJECT_RULES_VARIABLE: list, FALSE_FINDINGS_VARIABLE: list}
 KINDS_OF_JSON = {dict: "an object {...}", list: "a list [...]"}
