@@ -40,6 +40,8 @@ FILE_TIMEOUT_SECONDS = 120
 # that need 20-40 s of processor alone: on a busy machine they ran past the common limit without a failed test
 SLOW_FILE_TIMEOUT_SECONDS = {"test_review_checks__forms.py": 900, "test_review_checks__noise.py": 400,
                              "test_review_checks__drf.py": 400, "test_review_checks__step.py": 400}
+# These run on all processors at once: with fewer than PROCESSORS_OF_THE_LIMITS they need longer
+FILES_ON_ALL_PROCESSORS, PROCESSORS_OF_THE_LIMITS = {"test_review_checks__forms.py"}, 8
 GIT_TIMEOUT_SECONDS = 60
 RAN_PATTERN = re.compile(r"^Ran (\d+) tests? in ", re.MULTILINE)
 FAILED_PATTERN = re.compile(r"^FAILED \(([^)]*)\)", re.MULTILINE)
@@ -198,11 +200,18 @@ def python_of_the_tests(root):
     return ""
 
 
+def time_limit_of(name, processors=None):
+    """Seconds a test file may take on a computer with so many processors (by default this one)."""
+    limit = SLOW_FILE_TIMEOUT_SECONDS.get(name, FILE_TIMEOUT_SECONDS)
+    processors = min(processors or os.cpu_count() or 1, PROCESSORS_OF_THE_LIMITS)
+    return limit * PROCESSORS_OF_THE_LIMITS // processors if name in FILES_ON_ALL_PROCESSORS else limit
+
+
 def run_test_file(path):
     """(tests, failed, output) of one test file; it did not start or hangs: 1 failed."""
     command = [sys.executable, "-B", "-m", "unittest", "discover", "-s", str(path.parent), "-t", str(path.parent),
                "-p", path.name]
-    timeout = SLOW_FILE_TIMEOUT_SECONDS.get(path.name, FILE_TIMEOUT_SECONDS)
+    timeout = time_limit_of(path.name)
     try:
         # cwd is an empty temporary folder, not the root of the repository: git without cwd in a test does not find the real one
         with tempfile.TemporaryDirectory(prefix="unit-tests-") as folder:

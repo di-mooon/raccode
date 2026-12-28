@@ -39,12 +39,12 @@ class ToldTest(LimitedCase):
     def test_rows_with_a_call_that_does_nothing_are_not_called_one_case(self):
         code = "def act(path, stamp):\n    {}\n    total = stamp * 2\n    if stamp > 5:\n        total += 3\n    if total > 9:\n        total -= 1\n    return total\n"
         test = ("import pytest\n\n\n@pytest.mark.parametrize('stamp, wanted', [(100, 202), (200, 402), (300, 602)])\ndef test_stamp(stamp, wanted):\n"
-                "    assert act(os.environ['TMPDIR'], stamp) == wanted\n")
+                "    assert act(__import__('tempfile').gettempdir(), stamp) == wanted\n")
         for call, expected in (("len(path)", 1), ("os.utime(path)", 0)):
             with self.subTest(call):
                 answer, why = self.ask(code.format(call), test, ROWS_ON)
                 self.assertEqual((len(found(answer, "SAME_PATH_ROWS")), "did nothing in this run" in why), (expected, not expected), answer)
-        shared = ("import pytest\n\n\n@pytest.fixture(scope='module')\ndef place():\n    os.utime(os.environ['TMPDIR'])\n\n\ndef test_first(place):\n    assert act('', 1) == 2\n\n\n"
+        shared = ("import pytest\n\n\n@pytest.fixture(scope='module')\ndef place():\n    os.utime(__import__('tempfile').gettempdir())\n\n\ndef test_first(place):\n    assert act('', 1) == 2\n\n\n"
                   + test.partition("import pytest\n\n\n")[2].replace("(stamp, wanted)", "(place, stamp, wanted)"))
         answer, _why = self.ask(code.format("len(path)"), shared, ROWS_ON)
         self.assertEqual(found(answer, "SAME_PATH_ROWS"), [])

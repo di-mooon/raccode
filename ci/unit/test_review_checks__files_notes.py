@@ -11,6 +11,7 @@ from test_review_checks__files import BranchCase, FLOW, in_folder
 from raccode import cli, core, step
 from raccode.files import api as files_api
 from raccode.files import review as files_review
+from raccode.standards import script_standard
 
 
 BROKEN = "services:\n  web:\n    image: a\n   ports: [\n"
@@ -90,7 +91,8 @@ class HookAfterAnEdit(BranchCase):
 
     def hook(self, path):
         text = io.StringIO()
-        with in_folder(self.root), contextlib.redirect_stdout(text), mock.patch.dict(os.environ, {"REVIEW_ON_EDIT": "on"}):
+        with in_folder(self.root), contextlib.redirect_stdout(text), mock.patch.dict(os.environ, {"REVIEW_ON_EDIT": "on"}), \
+                mock.patch.object(script_standard, "run_shellcheck"):   # a computer that has it would add its own findings
             code = cli.run_hook(str(self.root / path))
         return code, text.getvalue()
 

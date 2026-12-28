@@ -444,6 +444,14 @@ class TestStagedRunsIndex(unittest.TestCase):
             self.assertEqual(list(repository.rglob("*.pyc")), [])
 
 
+class LimitOfTime(unittest.TestCase):
+    def test_a_file_on_all_processors_gets_more_where_there_are_few(self):
+        """No other file does: it runs on one processor, whatever their number is."""
+        self.assertEqual([unit_tests.time_limit_of("test_review_checks__forms.py", number) for number in (2, 4, 8, 64)], [3600, 1800, 900, 900])
+        self.assertEqual({unit_tests.time_limit_of("test_review_checks__noise.py", number) for number in (2, 8)}, {400})
+        self.assertEqual({unit_tests.time_limit_of("test_a.py", number) for number in (2, 8)}, {120})
+
+
 class TestCopy(unittest.TestCase):
     def test_new_files_are_in_it_ignored_deleted_and_hidden_ones_are_not(self):
         with tempfile.TemporaryDirectory() as temporary:
