@@ -1,0 +1,7 @@
+# The same line ends for everybody, whatever core.autocrlf says: otherwise whole files look changed on other machines.
+# LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.pdf binary

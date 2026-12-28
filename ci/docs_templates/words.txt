@@ -1,0 +1,11 @@
+on | on | включено
+off | off | выключено
+some kinds | on in part: {} of {} kinds | включено частично: {} из {} видов
+of kinds | {} of {} kinds | {} из {} видов
+BLOCKING | repair before you merge | исправить до слияния
+CHECK | the reviewer decides | решает ревьюер
+both levels | some findings: repair before you merge | часть находок исправить до слияния
+advice | What to do. | Что делать.
+note | note | примечание
+yes | yes | да
+only to CHECK | only to CHECK | только до CHECK
