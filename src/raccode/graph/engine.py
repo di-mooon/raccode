@@ -139,14 +139,10 @@ def named_environments(root):
 
 
 def own_stubs():
-    """The folder with the type stubs this package depends on. They come first: the source of Django says little about types, and
-    solving it costs more than the whole project."""
-    try:
-        files = importlib.metadata.distribution("django-stubs").locate_file("")
-    except importlib.metadata.PackageNotFoundError:
-        return []
-    folder = os.path.abspath(str(files))
-    return [folder] if os.path.isdir(os.path.join(folder, "django-stubs")) else []
+    """The folder with the type stubs of Django, REST framework, Celery and PyYAML that lies in this package. They come first: the source of Django
+    says little about types, and solving it costs more than the whole project."""
+    folder = os.path.join(PACKAGE_FOLDER, "stubs")
+    return [folder] if os.path.isdir(folder) else []
 
 
 def installed_packages(root, folders=()):

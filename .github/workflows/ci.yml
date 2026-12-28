@@ -32,6 +32,8 @@ jobs:
           enable-cache: true
       - name: Install exactly the versions of uv.lock
         run: uv sync --locked
+      - name: The type stubs in the package are those of uv.lock
+        run: UV_PROJECT_ENVIRONMENT=.venv-stubs uv run --locked --only-group stubs python ci/type_stubs.py
       - name: Check the catalogue, the documentation and the version
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
@@ -53,6 +55,10 @@ jobs:
         run: |
           uv build
           uv run --locked --only-group release twine check --strict dist/*
+      - name: The wheel holds the type stubs, and neither Django nor Celery is a dependency
+        run: |
+          test "$(unzip -Z1 dist/*.whl 'raccode/stubs/*' | wc -l)" = "$(git ls-files src/raccode/stubs | wc -l)"
+          ! unzip -p dist/*.whl '*/METADATA' | grep -iE '^Requires-Dist: (django|celery)'
       - name: The archive names no user of the computer it was built on
         run: |
           owners="$(tar --list --verbose --numeric-owner --file dist/*.tar.gz | awk '{print $2}' | sort -u)"

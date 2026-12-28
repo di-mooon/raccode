@@ -1,10 +1,23 @@
 # Third-party notices
 
-This package is under the [MIT licence](LICENSE). It contains no source code of other projects.
+This package is under the [MIT licence](LICENSE). It contains copies of type stubs of other projects, in the folder `stubs`, and no other source code of theirs.
 
 Two tables of data were made by programs that read the sources of open libraries. They hold names of classes, functions and attributes, their base classes, and the types of results. This page names these libraries and gives the licence texts they ask for.
 
 The packages that are installed together with this one are not a part of it. Each of them comes from its own source, under its own licence. [docs/install.md](https://github.com/di-mooon/raccode/blob/main/docs/install.md#dependencies) lists them.
+
+## `stubs`
+
+Copied by `ci/type_stubs.py`: descriptions of types (`.pyi`), which the type engine reads. `stubs/versions.txt` names the exact versions, `stubs/licenses` holds the licence text of each package.
+
+| Package | Licence |
+|---|---|
+| [django-stubs](https://github.com/typeddjango/django-stubs), django-stubs-ext | MIT |
+| [djangorestframework-stubs](https://github.com/typeddjango/djangorestframework-stubs) | MIT |
+| [celery-types](https://github.com/sbdchd/celery-types) | Apache-2.0 |
+| types-PyYAML, from [typeshed](https://github.com/python/typeshed) | Apache-2.0 |
+
+**Changed:** the files of `django_stubs_ext` have the ending `.pyi` instead of `.py`. Everything else is as its authors published it.
 
 ## `data/model_library.txt`
 

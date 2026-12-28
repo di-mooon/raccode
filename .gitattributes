@@ -5,3 +5,5 @@
 *.jpg binary
 *.gif binary
 *.pdf binary
+# Copies of other packages (ci/type_stubs.py)
+src/raccode/stubs/** linguist-vendored

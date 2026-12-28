@@ -668,6 +668,7 @@ def check_package_version(root, base_commit):
 
 
 DEPENDENCY_LISTS = re.compile(r"^dependencies = \[$.*?^\]|^\[project\.optional-dependencies\]$.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
+QUOTED = re.compile(r"""(["'])((?:(?!\1).)+)\1""")   # "x==1; python_version < '3.11'" is one text
 DEVELOPMENT_LISTS = re.compile(r"^\[dependency-groups\]$.*?(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
 
 
@@ -677,7 +678,7 @@ def check_test_dependencies(root):
     if not project.is_file():
         return
     text = "\n".join(line for line in project.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
-    needed, tests = (dict.fromkeys(name_of_requirement(item) for part in pattern.findall(text) for item in re.findall(r"""["']([^"']+)["']""", part))
+    needed, tests = (dict.fromkeys(name_of_requirement(item) for part in pattern.findall(text) for _quote, item in QUOTED.findall(part))
                      for pattern in (DEPENDENCY_LISTS, DEVELOPMENT_LISTS))
     for name in tests:
         if name in needed:

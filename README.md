@@ -40,7 +40,7 @@ uv tool install raccode
 
 [uv](https://docs.astral.sh/uv/getting-started/installation/) keeps it as a separate program, away from the packages of your project. `uvx raccode` tries it without installing. Without uv: `pip install raccode`.
 
-Everything it needs comes with it, about 100 MB. [Installation in detail](https://github.com/di-mooon/raccode/blob/main/docs/install.md): from a clone, from a folder of wheel files, the list of dependencies with their licences.
+Everything it needs comes with it, about 65 MB. It brings neither Django nor Celery and fits next to any version of them. [Installation in detail](https://github.com/di-mooon/raccode/blob/main/docs/install.md): from a clone, from a folder of wheel files, the list of dependencies with their licences.
 
 ## First run
 

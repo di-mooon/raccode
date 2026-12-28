@@ -8,6 +8,7 @@ English | [Русский](CHANGELOG.ru.md)
 - Files that a sparse checkout left out of the folder are named as not checked in every clone. In an ordinary clone they were passed over without a word.
 - `raccode clones` says why it could not search when git fails, and ends with the exit code 4. It ended with a traceback.
 - The hint for a missing engine names `uv tool` or `uv pip` where the environment has no pip.
+- Exact versions of the dependencies for Python 3.10 to 3.14; only PyYAML stays a range, and tree-sitter is older with Python 3.10. `raccode` installs neither Django nor Celery any more and fits next to any version of them and of their type stubs.
 
 ## 1.0.0
 

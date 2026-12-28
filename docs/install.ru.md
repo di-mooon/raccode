@@ -12,12 +12,14 @@ uv tool install raccode
 
 [uv](https://docs.astral.sh/uv/getting-started/installation/) держит пакет как отдельную программу. Обновить потом: `uv tool upgrade raccode`.
 
-Чтобы у всей команды была одна версия, добавьте его в зависимости разработки своего проекта. Точные версии тогда стоят в `uv.lock` проекта:
+Чтобы у всей команды была одна версия, назовите её в команде или добавьте пакет в зависимости разработки своего проекта:
 
 ```bash
+uvx raccode@<версия>
 uv add --dev raccode
-uv run raccode
 ```
+
+Первая команда никогда не встречается с пакетами проекта. Вторая ставит raccode среди них, см. [с чем он уживается](#зависимости).
 
 Без uv: `python -m pip install --upgrade raccode`. Python из состава Linux может ответить `externally-managed-environment`, тогда возьмите uv или pipx.
 
@@ -57,19 +59,17 @@ raccode --version
 
 ## Зависимости
 
-Отдельно ничего ставить не нужно: всё приходит вместе с пакетом, около 100 МБ на диске. Подходящие версии названы границами в `pyproject.toml`, в списке `dependencies`; в `uv.lock` стоят точные версии, с которыми идут тесты.
+Отдельно ничего ставить не нужно: всё приходит вместе с пакетом, около 65 МБ на диске. У всего, от чего зависят находки, точная версия, общая для всех систем и для Python 3.10, 3.11, 3.12, 3.13 и 3.14. Только `tree-sitter` с Python 3.10 старше: новая версия его не поддерживает.
 
-| Пакет | Для чего | Без него | Лицензия |
-|---|---|---|---|
-| `tree-sitter`, `tree-sitter-javascript`, `tree-sitter-typescript` | разбор JavaScript и TypeScript | остаётся несколько простых проверок этих файлов; отчёт пишет `not checked` и называет пакеты | MIT |
-| `PyYAML` | разбор файлов CI, compose и другого YAML | Dockerfile, файлы compose и CI, манифесты и скрипты не сравниваются с проектом; отчёт об этом говорит | MIT |
-| `pyrefly` | граф проекта: кто вызывает функцию, кто пишет поле | поиск идёт по имени и находит чужие функции с тем же именем | MIT |
-| `django-stubs`, `djangorestframework-stubs` | типы Django и Django REST Framework для графа; первый ставит и сам Django | в проектах на них граф знает меньше | MIT |
-| `celery-types` | типы Celery для графа | в проектах с Celery граф знает меньше | Apache-2.0 |
+| Пакет | Версия | Для чего | Без него | Лицензия |
+|---|---|---|---|---|
+| `tree-sitter`, `tree-sitter-javascript`, `tree-sitter-typescript` | 0.27.0 (0.26.1 с Python 3.10), 0.25.0, 0.23.2 | разбор JavaScript и TypeScript | остаётся несколько простых проверок этих файлов; отчёт пишет `not checked` и называет пакеты | MIT |
+| `PyYAML` | 6.0.1 или новее, ниже 7 | разбор файлов CI, compose и другого YAML | Dockerfile, файлы compose и CI, манифесты и скрипты не сравниваются с проектом; отчёт об этом говорит | MIT |
+| `pyrefly` | 1.5.3 | граф проекта: кто вызывает функцию, кто пишет поле | поиск идёт по имени и находит чужие функции с тем же именем | MIT |
 
-Вместе с ними приходят другие: Django, `asgiref` и `sqlparse` (BSD), `django-stubs-ext` и `tomli` (MIT), `types-PyYAML` и `tzdata` (Apache-2.0), `typing-extensions` (PSF-2.0). `tomli` ставится только с Python 3.10, `tzdata` только в Windows.
+**Рядом с вашим проектом.** Django и Celery среди них нет, поэтому raccode уживается с любой их версией, а также с вашими `django-stubs`, `djangorestframework-stubs` и `celery-types`. В одно окружение не встают два случая: проект с другой версией `pyrefly` или `tree-sitter` и проект с PyYAML 5. Тогда берите `uv tool install raccode` или `uvx`: у программы будет своё окружение, а пакеты вашего проекта она всё равно видит.
 
-Ни одна зависимость не скопирована в этот пакет. Каждая ставится из своего источника, под своей лицензией.
+Типы Django, Django REST Framework, Celery и PyYAML лежат в самом пакете, в `raccode/stubs`: это копии `django-stubs` и `djangorestframework-stubs` (MIT), `celery-types` и `types-PyYAML` (Apache-2.0). Версии названы в `stubs/versions.txt`, лицензии лежат в `stubs/licenses`. Все остальные пакеты ставятся из своего источника, под своей лицензией.
 
 ## Линтеры
 
