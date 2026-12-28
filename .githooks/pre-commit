@@ -1,0 +1,19 @@
+#!/bin/sh
+# The check of the package and the unit tests of the changed modules before every commit
+# (ci/check_package.py, ci/unit_tests.py --staged). Switch on: git config core.hooksPath .githooks
+# An absolute core.hooksPath (some tools set one for a worktree) makes git run the hook of another clone or
+# worktree: pass the work to the copy of this worktree, so that its own checks run.
+own="$(git rev-parse --show-toplevel 2>/dev/null)/.githooks/pre-commit"
+if [ -z "$OWN_GITHOOK" ] && [ -f "$own" ] && ! [ "$own" -ef "$0" ]; then
+  echo "pre-commit: core.hooksPath leads to another clone ($0); started $own. To fix: git config core.hooksPath .githooks" >&2
+  OWN_GITHOOK=1 exec sh "$own" "$@"
+fi
+py=python; command -v python >/dev/null 2>&1 || py=python3
+command -v "$py" >/dev/null 2>&1 || { echo "pre-commit: no Python, the check of the package and the unit tests are skipped" >&2; exit 0; }
+if ! "$py" ci/check_package.py >&2; then
+  echo "pre-commit: the commit is stopped: ci/check_package.py found violations (lines above). Fix them and commit again." >&2
+  exit 1
+fi
+"$py" ci/unit_tests.py --staged >&2 && exit 0
+echo "pre-commit: the commit is stopped: unit tests failed (ci/unit_tests.py --staged, output above). Fix them and commit again." >&2
+exit 1

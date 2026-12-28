@@ -1,0 +1,13 @@
+# The encoding and the line ends for editors: VS Code (the extension EditorConfig), JetBrains, Visual Studio,
+# Notepad++ (the plugin EditorConfig). Everything is UTF-8 without BOM.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Two spaces at the end of a Markdown line are a line break: they stay
+[*.md]
+trim_trailing_whitespace = false

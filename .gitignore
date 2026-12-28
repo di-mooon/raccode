@@ -1,0 +1,16 @@
+.idea
+__pycache__/
+*.pyc
+# The environment for the tests of the command `tests`
+/.venv-tests/
+/.venv-tests
+# The build of the package
+/build/
+/dist/
+*.egg-info/
+
+# The bank of defect forms and its baseline are only local: ci/review_bank.py, REVIEW_BANK
+/ci/review_bank/
+/ci/review_bank_baseline.json
+# The noise bank (forms of false findings) is only local: ci/noise_bank.py, NOISE_BANK
+/ci/noise_bank/
