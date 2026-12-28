@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools>=77"]   # the first version that reads `license` as an SPDX text
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raccode"
+description = "Checks a branch before code review: copies, N+1 queries, races, unused code, weak tests. Python, Django, JavaScript, TypeScript, bash scripts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT AND Apache-2.0 AND BSD-3-Clause"   # raccode itself is MIT, the type stubs in the package are under all three
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/raccode/stubs/licenses/*/LICENSE.txt"]
+authors = [{ name = "di-mooon" }]
+keywords = ["code review", "static analysis", "django", "duplicate code", "n+1", "test quality"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Framework :: Django",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+]
+dynamic = ["version"]
+# The only list of what the package needs: it is installed with the package. docs/install.md says what each is for and its licence.
+# What a finding depends on has an exact version: the parser with its grammars, and pyrefly, whose report has no promise of a stable format.
+# PyYAML is a range: many projects name a version of their own. Neither Django nor Celery is here: the type stubs for them lie in the
+# package (ci/type_stubs.py), so it fits next to any version of both.
+dependencies = [
+    "tree-sitter==0.26.1; python_version < '3.11'",   # the last one for Python 3.10
+    "tree-sitter==0.27.0; python_version >= '3.11'",
+    "tree-sitter-typescript==0.23.2",
+    "tree-sitter-javascript==0.25.0",
+    "PyYAML>=6.0.1,<7",
+    "pyrefly==1.5.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/di-mooon/raccode"
+Documentation = "https://github.com/di-mooon/raccode/tree/main/docs"
+Issues = "https://github.com/di-mooon/raccode/issues"
+Changelog = "https://github.com/di-mooon/raccode/blob/main/CHANGELOG.md"
+
+[project.scripts]
+"raccode" = "raccode.__main__:start"
+
+# What only the work on the package needs: `uv sync` installs it, a user does not get it
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "pytest>=8,<10",
+    "pytest-cov>=6,<8",
+    "pytest-django>=4.9,<5",
+    "django>=5.2,<7",
+]
+release = ["twine>=7,<8"]
+# Copied into the package by ci/type_stubs.py, not installed with it
+stubs = [
+    "django-stubs==6.1.3; python_version >= '3.11'",
+    "django-stubs-ext==6.1.3; python_version >= '3.11'",
+    "djangorestframework-stubs==3.18.2; python_version >= '3.11'",
+    "celery-types==0.26.0",
+    "types-PyYAML==6.0.12.20261223",
+    "asgiref==3.14.0; python_version >= '3.11'",
+]
+
+[tool.uv]
+build-constraint-dependencies = ["setuptools==84.2.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false   # the folders in stubs/ are data
+
+[tool.setuptools.package-data]
+"raccode" = ["data/*.json", "data/*.txt", "stubs/**/*"]
+
+# Without it the archive of the sources names the user of the computer it was built on as the owner of every file
+[tool.distutils.sdist]
+owner = "root"
+group = "root"
+
+[tool.setuptools.dynamic]
+version = { attr = "raccode.__version__" }

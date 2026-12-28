@@ -1,0 +1,1315 @@
+{
+  "rules": {
+    "ALREADY_HANDLED": [
+      {
+        "code": "ANSIBLE_GATHER_FACTS",
+        "number": "RVC007",
+        "area": "ansible",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Play without gather_facts that never reads facts",
+        "what_ru": "Play без gather_facts, который не читает факты",
+        "why_en": "Facts are collected from every host of the play on each run: seconds per host for nothing.",
+        "fix_en": "Set gather_facts: false (or gather_subset) when the play does not use facts.",
+        "example": "- hosts: all\n  tasks:\n    - shell: echo hi",
+        "notes": "Skips plays that read facts (ansible_*, hostvars, facter_*) or run roles, included tasks or templates, rulebooks, fact-only plays (tasks: []), tests.",
+        "sub_rules": [
+          {
+            "id": "play-without-facts",
+            "what_en": "hosts: play without gather_facts whose tasks use no facts",
+            "what_ru": "Play с hosts: без gather_facts, задачи которого не используют факты",
+            "example": "- hosts: web\n  tasks:\n    - service: name=nginx state=restarted",
+            "not_flagged": "roles/import_role/include_tasks/template in the play (also inside {% if %} of a templated playbook), ansible_* facts, gather_facts set",
+            "fix_en": "gather_facts: false"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_LEGACY_MODULE",
+        "number": "RVC008",
+        "area": "ansible",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "win_domain* module removed from ansible.windows 2.0",
+        "what_ru": "Модуль win_domain*, удалённый из ansible.windows 2.0",
+        "why_en": "The playbook fails on a current ansible.windows collection.",
+        "fix_en": "Use microsoft.ad.user, microsoft.ad.group, microsoft.ad.computer, microsoft.ad.membership, microsoft.ad.domain.",
+        "example": "- win_domain_user:\n    name: bob",
+        "notes": "Skips microsoft.ad.* modules.",
+        "sub_rules": [
+          {
+            "id": "win-domain-module",
+            "what_en": "win_domain, win_domain_user, _group, _computer, _membership, _controller (short or FQCN)",
+            "what_ru": "win_domain, win_domain_user, _group, _computer, _membership, _controller (короткое имя или FQCN)",
+            "example": "- ansible.windows.win_domain_user:\n    name: bob",
+            "not_flagged": "microsoft.ad.user and other microsoft.ad modules",
+            "fix_en": "the microsoft.ad module of the same name"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_NO_CERT_CHECK",
+        "number": "RVC009",
+        "area": "ansible",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "validate_certs: false (also key=value and flow form) or WinRM/PSRP cert_validation: ignore in Ansible",
+        "what_ru": "validate_certs: false (и в форме key=value) или cert_validation: ignore у WinRM/PSRP в Ansible",
+        "why_en": "Any server on the network path can pose as the real one and read the credentials the task sends.",
+        "fix_en": "Keep validation; trust the internal CA (ca_path, ansible_winrm_ca_trust_path).",
+        "example": "- uri:\n    url: https://vault.internal:8200/v1/sys/health\n    validate_certs: false",
+        "notes": "Skips molecule/, tests/, a CI test role (roles/*-test-*/), a local stack folder (docker-compose*/, *minikube*/, kind/, devcontainer/), developer tools/, dev/, hack/ folders, a task or play whose url/host is localhost, 127.x or ::1, and health probes (/healthz, /livez, /readyz).",
+        "sub_rules": [
+          {
+            "id": "validate-certs-off",
+            "what_en": "validate_certs: no/false/0/off of a module or module_defaults (block, flow or key=value form)",
+            "what_ru": "validate_certs: no/false/0/off у модуля или module_defaults (блок, flow или key=value)",
+            "example": "- uri:\n    url: https://api.internal/v1\n    validate_certs: false",
+            "not_flagged": "url on localhost/127.x/::1, health probes, tests/molecule/dev stacks/tools folders",
+            "fix_en": "keep validate_certs: true and give the CA: ca_path or the system trust store"
+          },
+          {
+            "id": "cert-validation-ignore",
+            "what_en": "ansible_winrm_server_cert_validation / ansible_psrp_cert_validation / cert_validation: ignore",
+            "what_ru": "ansible_winrm_server_cert_validation / ansible_psrp_cert_validation / cert_validation: ignore",
+            "example": "ansible_winrm_server_cert_validation: ignore",
+            "not_flagged": "tests/molecule/dev stacks/tools folders",
+            "fix_en": "ansible_winrm_ca_trust_path: <CA bundle> and remove the ignore"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_PLAIN_SECRET",
+        "number": "RVC010",
+        "area": "ansible",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A password/secret/token written in plain text in a playbook, role or vars file",
+        "what_ru": "Пароль/секрет/токен открытым текстом в плейбуке, роли или файле переменных",
+        "why_en": "The secret stays in the repository history and on every copy of the playbook.",
+        "fix_en": "Put it into Ansible Vault (ansible-vault encrypt_string) or read it from a lookup.",
+        "example": "- win_user:\n    name: ansible\n    password: \"@h0rs3\"",
+        "notes": "Skips templates ({{ }}), !vault, flags, crypt hashes, locked '*'/'!', placeholders (<password>, ${VAR}, xxx), proxy_pass addresses, type names (password: 'str' of a type table), credentials of an example host (*.example.com), stand-ins in defaults/, docs/, examples/ and developer tools/ (changeme, test..., demo..., short values), molecule/, tests/, a CI test role (roles/*-test-*/), a local stack folder (docker-compose*/, *minikube*/, kind/, devcontainer/).",
+        "sub_rules": [
+          {
+            "id": "task-argument",
+            "what_en": "A literal password argument of a task module (block or key=value form)",
+            "what_ru": "Литеральный пароль в аргументе модуля задачи (блок или key=value)",
+            "example": "- mysql_user:\n    name: drupal\n    password: \"1234\"",
+            "not_flagged": "{{ var }}, !vault, password=: in shell/command text, type names, an example host next to it",
+            "fix_en": "password: \"{{ vault_db_password }}\" with the value in Ansible Vault"
+          },
+          {
+            "id": "variable-value",
+            "what_en": "A literal password value of a variable (vars:, set_fact, vars files, defaults, a list of users)",
+            "what_ru": "Литеральный пароль в значении переменной (vars:, set_fact, файлы переменных, defaults, список пользователей)",
+            "example": "vars:\n  mysql_users:\n    - name: app\n      password: secret",
+            "not_flagged": "stand-ins in defaults/docs/examples/tools, type names, an example host next to it, local stacks",
+            "fix_en": "keep the variable, encrypt its value: ansible-vault encrypt_string"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_REBOOT_ALWAYS",
+        "number": "RVC011",
+        "area": "ansible",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "reboot/win_reboot task without when:",
+        "what_ru": "Задача reboot/win_reboot без when:",
+        "why_en": "Every run reboots the hosts, even when nothing needs a reboot.",
+        "fix_en": "Reboot only by the flag from the script (when: result.result.reboot_required).",
+        "example": "- ansible.windows.win_reboot:",
+        "notes": "Skips a reboot with when:.",
+        "sub_rules": [
+          {
+            "id": "reboot-without-when",
+            "what_en": "reboot or win_reboot (short or FQCN) with no when:",
+            "what_ru": "reboot или win_reboot (короткое имя или FQCN) без when:",
+            "example": "- name: Reboot\n  ansible.builtin.reboot:",
+            "not_flagged": "a reboot task with when:, a handler notified only on change",
+            "fix_en": "when: install.reboot_required (or move it to a handler)"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_SECRET_NO_LOG",
+        "number": "RVC012",
+        "area": "ansible",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A task that passes or sets a password/secret/token without no_log: true",
+        "what_ru": "Задача передаёт или задаёт пароль/секрет/токен без no_log: true",
+        "why_en": "Ansible prints module arguments and facts with -v and sends them to callbacks (AWX, ARA): the secret lands in logs.",
+        "fix_en": "Add no_log: true to the task (or to its block or play).",
+        "example": "- name: Call the API\n  ansible.builtin.uri:\n    url: https://api.internal/v1\n    headers:\n      token: \"{{ api_token }}\"",
+        "notes": "Skips no_log on the task, block or play, variables under environment:, uri/get_url passwords (masked by the module), hashes and flags, random per-run nonces, a fact that holds a folder path, molecule/, tests/, a CI test role (roles/*-test-*/), a local stack folder (docker-compose*/, *minikube*/, kind/, devcontainer/).",
+        "sub_rules": [
+          {
+            "id": "secret-argument",
+            "what_en": "A secret argument of a module that logs its arguments (shell, command, uri, debug, copy, template...)",
+            "what_ru": "Секретный аргумент модуля, который пишет свои аргументы в лог (shell, command, uri, debug, copy, template...)",
+            "example": "- ansible.builtin.debug:\n    msg: \"{{ x }}\"\n    token: \"{{ api_token }}\"",
+            "not_flagged": "collection modules (they mask their own no_log arguments), uri/get_url url_password, environment: variables",
+            "fix_en": "add no_log: true to the task"
+          },
+          {
+            "id": "secret-fact",
+            "what_en": "set_fact of a password/secret/token variable without no_log",
+            "what_ru": "set_fact переменной пароля/секрета/токена без no_log",
+            "example": "- ansible.builtin.set_fact:\n    db_password: \"{{ lookup('password', '/dev/null') }}\"",
+            "not_flagged": "a fact used as a folder (path: '{{ secret + \"/\" }}'), a random per-run nonce ('{{ N | random | hash }}'), a *_hash value",
+            "fix_en": "add no_log: true to the set_fact task"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_SHELL_IN_LOOP",
+        "number": "RVC013",
+        "area": "ansible",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "win_shell/win_command/win_powershell (or shell on a Windows target) with loop/with_*",
+        "what_ru": "win_shell/win_command/win_powershell (или shell на Windows) в loop/with_*",
+        "why_en": "Each item starts a new PowerShell process over WinRM: a long list takes minutes.",
+        "fix_en": "One ansible.windows.win_powershell task with a script that handles the whole list.",
+        "example": "- win_shell: Set-Service {{ item }} -StartupType Disabled\n  loop: \"{{ services }}\"",
+        "notes": "Skips Linux targets (a command per item is the usual task there), delegate_to per item, tests/molecule.",
+        "sub_rules": [
+          {
+            "id": "command-per-item",
+            "what_en": "A Windows command module run once per loop item",
+            "what_ru": "Модуль команд Windows выполняется на каждый элемент цикла",
+            "example": "- ansible.windows.win_command: sc.exe stop {{ item }}\n  with_items: \"{{ names }}\"",
+            "not_flagged": "shell/command on Linux hosts, delegate_to: \"{{ item }}\"",
+            "fix_en": "one win_powershell task that loops inside the script"
+          }
+        ]
+      },
+      {
+        "code": "ANSIBLE_UNPINNED_COLLECTION",
+        "number": "RVC014",
+        "area": "ansible",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Collection in requirements.yml without version:",
+        "what_ru": "Коллекция в requirements.yml без version:",
+        "why_en": "Every install takes the newest release (or the branch HEAD): a new release breaks the playbook without a change in the repository.",
+        "fix_en": "Add version: <exact version> (a tag or a commit for type: git).",
+        "example": "collections:\n  - name: community.general",
+        "notes": "Skips type: dir and type: url (a local folder or a tarball file), molecule/, tests/ and CI test roles; requirements of a local docker-compose stack still block.",
+        "sub_rules": [
+          {
+            "id": "galaxy-no-version",
+            "what_en": "A Galaxy collection (name or bare a.b) without version:",
+            "what_ru": "Коллекция из Galaxy (name или просто a.b) без version:",
+            "example": "collections:\n  - community.kubernetes",
+            "not_flagged": "type: dir, type: url, requirements of tests/molecule",
+            "fix_en": "version: <exact version>, e.g. version: 8.5.0"
+          },
+          {
+            "id": "git-no-version",
+            "what_en": "A collection from git (type: git, git+ or .git URL) without version:",
+            "what_ru": "Коллекция из git (type: git, git+ или .git URL) без version:",
+            "example": "collections:\n  - name: https://github.com/ansible-collections/community.general.git\n    type: git",
+            "not_flagged": "a git collection with version: <tag or commit>",
+            "fix_en": "version: <tag or commit> of the repository"
+          }
+        ]
+      }
+    ],
+    "PROJECT_RULES_CHANGED": [
+      {
+        "code": "PS_AD_ALL_PROPERTIES",
+        "number": "RVC065",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Get-AD* with -Properties * (every attribute of every object)",
+        "what_ru": "Get-AD* с -Properties * (все атрибуты каждого объекта)",
+        "why_en": "Every attribute of every object comes over the network: the script is many times slower and loads the domain controller.",
+        "fix_en": "List only the properties the script reads.",
+        "example": "Get-ADUser -Filter \"Enabled -eq 'True'\" -Properties *",
+        "notes": "Skips one object (-Identity outside a loop, a name as the first argument, a filter by the own name of an object, one -SearchBase), commands other than Get-ADUser, Get-ADComputer and Get-ADGroup, comments and strings.",
+        "sub_rules": [
+          {
+            "id": "properties-all",
+            "what_en": "-Properties * on Get-ADUser, Get-ADComputer or Get-ADGroup that reads many objects",
+            "what_ru": "-Properties * у Get-ADUser, Get-ADComputer или Get-ADGroup, когда читается много объектов",
+            "example": "Get-ADComputer -Filter \"OperatingSystem -like '*Server*'\" -Properties *",
+            "not_flagged": "-Properties Name, LastLogonDate; Get-ADUser -Identity $name -Properties *",
+            "fix_en": "List only the properties the script reads: -Properties mail, department."
+          }
+        ]
+      },
+      {
+        "code": "PS_AD_FILTER_ALL",
+        "number": "RVC066",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Get-AD* -Filter * loads every object of the domain",
+        "what_ru": "Get-AD* -Filter * загружает все объекты домена",
+        "why_en": "All objects of the domain come over the network; with | Where-Object the filter runs on the client after the load.",
+        "fix_en": "Query exactly: -Identity, or -Filter / -LDAPFilter on an indexed attribute.",
+        "example": "Get-ADUser -Filter * | Where-Object { $_.Department -eq 'IT' }",
+        "notes": "Skips -Filter with a condition, -Identity, -LDAPFilter.",
+        "sub_rules": [
+          {
+            "id": "filter-all",
+            "what_en": "-Filter * (also '*' and \"*\") without a filter after it (CHECK)",
+            "what_ru": "-Filter * без фильтра после него (CHECK)",
+            "example": "$all = Get-ADComputer -Filter *",
+            "not_flagged": "-Filter \"OperatingSystem -like '*Server*'\", -Identity $name",
+            "fix_en": "Query exactly: -Filter on an indexed attribute, or -SearchBase of the needed OU.",
+            "default_off": {
+              "noise": "100 % read on December 2026 in three sets of repositories (0 of 23 findings right)",
+              "reason_en": "reading every object is often the purpose (reports, inventory, audits of a small domain); a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "filter-all-then-where",
+            "severity": "BLOCKING",
+            "what_en": "-Filter * piped to Where-Object / where / ? (BLOCKING): the filter belongs to the server",
+            "what_ru": "-Filter * с | Where-Object / where / ? (BLOCKING): фильтр должен быть на сервере",
+            "example": "Get-ADUser -Filter * | Where-Object { $_.Enabled }",
+            "not_flagged": "Get-ADUser -Filter 'Enabled -eq $true'",
+            "fix_en": "Move the condition into -Filter (or -LDAPFilter) so the server returns only the needed objects."
+          }
+        ]
+      },
+      {
+        "code": "PS_AD_FILTER_INJECTION",
+        "number": "RVC067",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "AD -Filter or -LDAPFilter built from a double-quoted string or an expression with values",
+        "what_ru": "-Filter или -LDAPFilter AD собран из строки в двойных кавычках или выражения со значениями",
+        "why_en": "A value with a quote, * or ) changes the filter: the script finds or changes other objects than intended.",
+        "fix_en": "Use -Identity, or a single-quoted -Filter with a plain variable ('sAMAccountName -eq $name'); -LDAPFilter only with every value escaped by RFC 4515.",
+        "example": "Get-ADUser -Filter \"sAMAccountName -eq '$name'\"",
+        "notes": "Reports a value that comes from a parameter (also of an Ansible module), a file or a prompt, also a part cut from it. Skips single-quoted -Filter (the AD module reads the variable itself), a value the script escapes or checks, a value made by the script or read from the directory, a private function whose callers give fixed texts.",
+        "sub_rules": [
+          {
+            "id": "filter-expanded",
+            "what_en": "-Filter \"...$value...\" or -Filter (expression)",
+            "what_ru": "-Filter \"...$value...\" или -Filter (выражение)",
+            "example": "Get-ADGroup -Filter \"Name -eq '$group'\"",
+            "not_flagged": "Get-ADGroup -Filter 'Name -eq $group'; Get-ADGroup -Identity $group",
+            "fix_en": "Write -Filter in single quotes with a plain variable: -Filter 'Name -eq $group'."
+          },
+          {
+            "id": "ldap-filter-unescaped",
+            "what_en": "-LDAPFilter \"...$value...\" without escaping the value",
+            "what_ru": "-LDAPFilter \"...$value...\" без экранирования значения",
+            "example": "Get-ADObject -LDAPFilter \"(cn=$name)\"",
+            "not_flagged": "-LDAPFilter \"(cn=$(ConvertTo-LdapValue $name))\"",
+            "fix_en": "Escape every value by RFC 4515 (\\2a for *, \\28 for (, \\29 for ), \\5c for \\) before building the filter."
+          }
+        ]
+      },
+      {
+        "code": "PS_AD_NO_SERVER",
+        "number": "RVC068",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A script that reads and changes AD without a pinned domain controller (-Server)",
+        "what_ru": "Скрипт читает и меняет AD без закреплённого контроллера домена (-Server)",
+        "why_en": "Reads and writes can go to different controllers: a read right after a change does not see it until replication.",
+        "fix_en": "Pass -Server $domainController to every AD call or set $PSDefaultParameterValues['*-AD*:Server'] once.",
+        "example": "New-ADUser -Name $name\nGet-ADUser -Identity $name | Set-ADUser -Department IT",
+        "notes": "Skips scripts that only read or only change, -Server anywhere in the script, $PSDefaultParameterValues.",
+        "sub_rules": [
+          {
+            "id": "no-pinned-controller",
+            "what_en": "Set/New/Add/Remove-AD* and Get/Search-AD* in one script without -Server",
+            "what_ru": "Set/New/Add/Remove-AD* и Get/Search-AD* в одном скрипте без -Server",
+            "example": "Add-ADGroupMember -Identity Admins -Members $user\nGet-ADGroupMember -Identity Admins",
+            "not_flagged": "-Server $dc on the calls; $PSDefaultParameterValues['*-AD*:Server'] = $dc",
+            "fix_en": "Pin one controller: $dc = (Get-ADDomainController -Discover).HostName, then -Server $dc on every AD call.",
+            "default_off": {
+              "noise": "96 % read on December 2026 in three sets of repositories (1 of 27 findings right)",
+              "reason_en": "the domain locator picks a controller in most scripts, and the check also takes a module prefix ADT (Set-ADTRegistryKey) for an AD cmdlet; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_ARRAY_PLUS_EQUALS",
+        "number": "RVC069",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "$array += item inside a loop on an array made with @()",
+        "what_ru": "$array += элемент в цикле по массиву из @()",
+        "why_en": "Every += copies the whole array: a loop over n items does n^2 copies.",
+        "fix_en": "Assign the output of the loop ($items = foreach (...) { ... }) or use [System.Collections.Generic.List[object]].",
+        "example": "$result = @()\nforeach ($line in $lines) { $result += $line.Trim() }",
+        "notes": "Skips += on numbers and strings (a variable not set with @()), += outside a loop, the lines of a text file read with Get-Content $path and written back to the same $path (a .env or settings file edited in place).",
+        "sub_rules": [
+          {
+            "id": "append-in-loop",
+            "what_en": "$x += in foreach / for / while / do / ForEach-Object where $x = @()",
+            "what_ru": "$x += в foreach / for / while / do / ForEach-Object, где $x = @()",
+            "example": "$names = @()\nGet-ChildItem | ForEach-Object { $names += $_.Name }",
+            "not_flagged": "$total = 0; foreach (...) { $total += 1 }; $names = foreach (...) { $_.Name }",
+            "fix_en": "Collect the loop output: $names = foreach ($item in $items) { $item.Name }.",
+            "default_off": {
+              "noise": "96 % read on December 2026 in three sets of repositories (1 of 27 findings right)",
+              "reason_en": "most loops add a few items, and the check also fires on += outside a loop; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_CREDSSP",
+        "number": "RVC070",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "CredSSP authentication (Enable-WSManCredSSP, -Authentication CredSSP)",
+        "what_ru": "Аутентификация CredSSP (Enable-WSManCredSSP, -Authentication CredSSP)",
+        "why_en": "CredSSP gives the remote host the user's credentials: a compromised host can reuse them anywhere.",
+        "fix_en": "Use Kerberos (or HTTPS 5986); keep CredSSP only with a reason in an allow comment.",
+        "example": "Invoke-Command -ComputerName $server -Authentication CredSSP -Credential $cred -ScriptBlock { ... }",
+        "notes": "Skips comments.",
+        "sub_rules": [
+          {
+            "id": "credssp-auth",
+            "what_en": "the word CredSSP in code (a parameter value or a cmdlet name)",
+            "what_ru": "слово CredSSP в коде (значение параметра или имя команды)",
+            "example": "Enable-WSManCredSSP -Role Client -DelegateComputer *",
+            "not_flagged": "-Authentication Kerberos; a comment about CredSSP",
+            "fix_en": "Use Kerberos delegation (resource-based constrained delegation) or run the second hop from the remote host itself."
+          }
+        ]
+      },
+      {
+        "code": "PS_CURRENT_FOLDER",
+        "number": "RVC071",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A file command with a path relative to the current folder (.\\x, ..\\x)",
+        "what_ru": "Команда с файлом по пути от текущей папки (.\\x, ..\\x)",
+        "why_en": "The current folder is where the caller stands, not where the script lies: a run from a task or another folder reads or writes other files.",
+        "fix_en": "Build it from $PSScriptRoot or a parameter.",
+        "example": "Get-Content .\\settings.json",
+        "notes": "Skips statements with $PSScriptRoot, statements without a file command.",
+        "sub_rules": [
+          {
+            "id": "relative-path",
+            "what_en": ".\\name or ..\\name (quoted or bare) in Get-Content, Set-Content, -Path, Test-Path, Join-Path, Import-*, Export-*, dot-sourcing",
+            "what_ru": ".\\name или ..\\name (в кавычках или без) в Get-Content, Set-Content, -Path, Test-Path, Join-Path, Import-*, Export-*, точечном вызове",
+            "example": ". .\\common.ps1",
+            "not_flagged": "Join-Path $PSScriptRoot 'settings.json'; . \"$PSScriptRoot\\common.ps1\"",
+            "fix_en": "Start from the script folder: Join-Path $PSScriptRoot 'settings.json'.",
+            "default_off": {
+              "noise": "81 % read on December 2026 in three sets of repositories (5 of 27 findings right)",
+              "reason_en": "build, lab and example scripts run from their own folder on purpose; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_DEFAULT_ENCODING",
+        "number": "RVC072",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Out-File, Set-Content, Add-Content, Export-Csv, Tee-Object or > without -Encoding in Windows PowerShell 5.1",
+        "what_ru": "Out-File, Set-Content, Add-Content, Export-Csv, Tee-Object или > без -Encoding в Windows PowerShell 5.1",
+        "why_en": "Windows PowerShell 5.1 writes UTF-16 (Out-File, >) or the ANSI code page (Set-Content): other programs read a broken file.",
+        "fix_en": "Pass -Encoding UTF8, or [IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding $false)).",
+        "example": "$report | Out-File report.txt",
+        "notes": "Skips scripts with #Requires -Version 7 (UTF-8 by default), test scripts (their files are read by the test itself), Set-Content / Add-Content of ASCII literals only (ANSI writes the same bytes), > $null, 2>&1.",
+        "sub_rules": [
+          {
+            "id": "write-cmdlet",
+            "what_en": "Out-File, Set-Content, Add-Content, Export-Csv, Tee-Object without -Encoding",
+            "what_ru": "Out-File, Set-Content, Add-Content, Export-Csv, Tee-Object без -Encoding",
+            "example": "Set-Content -Path $file -Value $text",
+            "not_flagged": "Set-Content -Path $file -Value $text -Encoding UTF8; Set-Content -Path $f -Value '{}'",
+            "fix_en": "Add -Encoding UTF8 (5.1 writes it with a BOM) or write with [IO.File]::WriteAllText and UTF8Encoding $false.",
+            "default_off": {
+              "noise": "85 % read on December 2026 in three sets of repositories (4 of 27 findings right)",
+              "reason_en": "ASCII text, or a file the same PowerShell reads back; a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "redirect",
+            "what_en": "> or >> to a file (writes UTF-16 in 5.1)",
+            "what_ru": "> или >> в файл (в 5.1 пишет UTF-16)",
+            "example": "git log --oneline > changes.txt",
+            "not_flagged": "> $null; 2>&1; ... | Out-File changes.txt -Encoding UTF8",
+            "fix_en": "Pipe to Out-File -Encoding UTF8 (or Set-Content -Encoding UTF8) instead of >.",
+            "default_off": {
+              "noise": "100 % read on December 2026 in three sets of repositories (0 of 23 findings right)",
+              "reason_en": "ASCII text, or a file the same PowerShell reads back; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_DISABLED_PROTECTION",
+        "number": "RVC073",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Code that turns a protection off: Defender, firewall, UAC, the certificate check, TrustedHosts *, WinRM AllowUnencrypted, old TLS, ExecutionPolicy Bypass, a Defender exclusion",
+        "what_ru": "Код выключает защиту: Defender, брандмауэр, UAC, проверку сертификата, TrustedHosts *, AllowUnencrypted WinRM, старый TLS, ExecutionPolicy Bypass, исключение Defender",
+        "why_en": "The machine stays open after the script: malware is not caught, any server can pose as the real one, credentials go in clear text.",
+        "fix_en": "Keep the protection; a needed exception is narrow, temporary and undone in finally, with a reason in an allow comment.",
+        "example": "Set-MpPreference -DisableRealtimeMonitoring $true",
+        "notes": "Skips what the caller asked for (a switch or a parameter around it, a function or a script named after it), a script of a guest VM or sandbox, a protection that is set back later, Set-ExecutionPolicy -Scope Process, an old protocol listed beside TLS 1.2, a string no command runs, the code of an Ansible module, comments and strings.",
+        "sub_rules": [
+          {
+            "id": "defender-off",
+            "what_en": "Set-MpPreference -Disable* (real-time monitoring, behavior, IOAV, script scanning)",
+            "what_ru": "Set-MpPreference -Disable* (защита в реальном времени, поведение, IOAV, сканирование скриптов)",
+            "example": "Set-MpPreference -DisableRealtimeMonitoring $true",
+            "not_flagged": "Set-MpPreference -SignatureUpdateInterval 4; guest/windows/disable_defender.ps1",
+            "fix_en": "Keep Defender on; scan a known folder later instead of turning scanning off."
+          },
+          {
+            "id": "firewall-off",
+            "what_en": "Set-NetFirewallProfile -Enabled False / $false / 0, netsh advfirewall set ... state off",
+            "what_ru": "Set-NetFirewallProfile -Enabled False, netsh advfirewall set ... state off",
+            "example": "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False",
+            "not_flagged": "New-NetFirewallRule -DisplayName App -LocalPort 8443 -Protocol TCP -Action Allow",
+            "fix_en": "Open only the needed port: New-NetFirewallRule -LocalPort <port> -Protocol TCP -Action Allow."
+          },
+          {
+            "id": "certificate-check-off",
+            "what_en": "ServerCertificateValidationCallback, TrustAllCertsPolicy, ICertificatePolicy, -SkipCertificateCheck",
+            "what_ru": "ServerCertificateValidationCallback, TrustAllCertsPolicy, ICertificatePolicy, -SkipCertificateCheck",
+            "example": "[Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }",
+            "not_flagged": "if ($Insecure) { $params.SkipCertificateCheck = $true }",
+            "fix_en": "Trust the internal CA (Import-Certificate -CertStoreLocation Cert:\\LocalMachine\\Root) instead of skipping the check."
+          },
+          {
+            "id": "trusted-hosts-any",
+            "what_en": "WSMan TrustedHosts set to *",
+            "what_ru": "TrustedHosts WSMan = *",
+            "example": "Set-Item WSMan:\\localhost\\Client\\TrustedHosts -Value '*'",
+            "not_flagged": "Set-Item WSMan:\\localhost\\Client\\TrustedHosts -Value 'srv01.corp.local'",
+            "fix_en": "List the exact hosts, or use Kerberos / HTTPS so TrustedHosts is not needed."
+          },
+          {
+            "id": "uac-off",
+            "what_en": "EnableLUA or ConsentPromptBehaviorAdmin set to 0",
+            "what_ru": "EnableLUA или ConsentPromptBehaviorAdmin = 0",
+            "example": "Set-ItemProperty -Path HKLM:\\...\\Policies\\System -Name EnableLUA -Value 0",
+            "not_flagged": "Set-ItemProperty ... -Name EnableLUA -Value 1",
+            "fix_en": "Keep UAC on; run the step elevated (Start-Process -Verb RunAs) instead."
+          },
+          {
+            "id": "winrm-unencrypted",
+            "what_en": "WinRM AllowUnencrypted set to true",
+            "what_ru": "AllowUnencrypted WinRM = true",
+            "example": "Set-Item WSMan:\\localhost\\Service\\AllowUnencrypted -Value $true",
+            "not_flagged": "Set-Item WSMan:\\localhost\\Service\\AllowUnencrypted -Value $false",
+            "fix_en": "Use an HTTPS listener (5986) or Kerberos message encryption."
+          },
+          {
+            "id": "old-tls",
+            "what_en": "SecurityProtocolType Ssl3, Tls or Tls11",
+            "what_ru": "SecurityProtocolType Ssl3, Tls или Tls11",
+            "example": "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls",
+            "not_flagged": "[Net.SecurityProtocolType]::Tls12",
+            "fix_en": "Turn on Tls12 (and Tls13 where present) with -bor, never the old versions."
+          },
+          {
+            "id": "execution-policy-bypass",
+            "what_en": "Set-ExecutionPolicy Bypass or Unrestricted without -Scope Process",
+            "what_ru": "Set-ExecutionPolicy Bypass или Unrestricted без -Scope Process",
+            "example": "Set-ExecutionPolicy Bypass -Force",
+            "not_flagged": "Set-ExecutionPolicy Bypass -Scope Process -Force",
+            "fix_en": "Use -Scope Process (this run only), or sign the script and keep RemoteSigned."
+          },
+          {
+            "id": "defender-exclusion",
+            "severity": "CHECK",
+            "what_en": "Add-MpPreference -Exclusion* (CHECK): a folder or process Defender never scans",
+            "what_ru": "Add-MpPreference -Exclusion* (CHECK): папка или процесс, которые Defender не проверяет",
+            "example": "Add-MpPreference -ExclusionPath C:\\",
+            "not_flagged": "Add-MpPreference -ExclusionPath $buildCache with a reason in an allow comment",
+            "fix_en": "Exclude the narrowest path (one cache folder), never a drive, and write the reason in an allow comment."
+          }
+        ]
+      },
+      {
+        "code": "PS_DOWNLOAD_NO_HASH",
+        "number": "RVC074",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A file downloaded (-OutFile, DownloadFile, Start-BitsTransfer) in a script that never checks a hash or signature",
+        "what_ru": "Файл скачан (-OutFile, DownloadFile, Start-BitsTransfer), а скрипт нигде не проверяет хеш или подпись",
+        "why_en": "A changed or broken download is installed or run as it is.",
+        "fix_en": "Compare Get-FileHash -Algorithm SHA256 with a known hash, or check Get-AuthenticodeSignature.",
+        "example": "Invoke-WebRequest -Uri $url -OutFile $installer\nStart-Process $installer -Wait",
+        "notes": "Reports a downloaded file that the script starts, installs or loads. Skips files that are only stored or read, a file whose hash or signature is looked at, requests kept in memory (no -OutFile), hosts of the own network.",
+        "sub_rules": [
+          {
+            "id": "file-not-verified",
+            "what_en": "a downloaded file is started, installed or loaded and nothing checks its hash or signature",
+            "what_ru": "скачанный файл запускают, устанавливают или загружают, а хэш и подпись не проверяют",
+            "example": "(New-Object Net.WebClient).DownloadFile($url, $msi)\nStart-Process $msi -Wait",
+            "not_flagged": "Invoke-WebRequest -Uri $url -OutFile $zip; if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw }",
+            "fix_en": "Keep the expected SHA256 next to the URL and compare (Get-FileHash $file -Algorithm SHA256).Hash before use."
+          }
+        ]
+      },
+      {
+        "code": "PS_EXIT_CODE",
+        "number": "RVC075",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "An external program (git, msiexec, robocopy, docker, *.exe) whose $LASTEXITCODE is not checked",
+        "what_ru": "Внешняя программа (git, msiexec, robocopy, docker, *.exe), у которой не проверен $LASTEXITCODE",
+        "why_en": "$ErrorActionPreference does not stop on a failed program: the script goes on as if it had worked.",
+        "fix_en": "Check $LASTEXITCODE right after the call (msiexec: 0, 3010, 1641 are success; robocopy: 0-7).",
+        "example": "& msiexec /i $msi /qn\nWrite-Host 'installed'",
+        "notes": "Reports a program that changes something (git push, msiexec, docker build, sc.exe, reg add) when the script then goes on as if it had worked. Skips $LASTEXITCODE or $? read after the call in the same function, next steps that look at the result, 2>$null, a cleanup in finally, $ErrorActionPreference = 'SilentlyContinue' or 'Ignore', $PSNativeCommandUseErrorActionPreference.",
+        "sub_rules": [
+          {
+            "id": "result-ignored",
+            "what_en": "a program run for its effect (a statement of its own), no $LASTEXITCODE after",
+            "what_ru": "программа запущена ради действия (отдельная команда), $LASTEXITCODE после не проверен",
+            "example": "git push origin $branch",
+            "not_flagged": "git push origin $branch; if ($LASTEXITCODE -ne 0) { throw 'push failed' }",
+            "fix_en": "Add if ($LASTEXITCODE -ne 0) { throw \"<program> failed: $LASTEXITCODE\" } right after the call.",
+            "default_off": {
+              "noise": "51 % read on December 2026 in three sets of repositories (19 of 39 findings right)",
+              "reason_en": "the next step often fails by itself when the program did, or the program is a step the script can go without; a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "output-used",
+            "what_en": "$x = program ... whose output is used without $LASTEXITCODE or a test of the output",
+            "what_ru": "$x = программа ..., вывод используется без $LASTEXITCODE и без проверки вывода",
+            "example": "$branch = git rev-parse --abbrev-ref HEAD\ngit push origin $branch",
+            "not_flagged": "$sid = whoami.exe /user /fo csv /nh; if ($sid -notmatch 'S-1-5-21') { exit 0 }",
+            "fix_en": "Check $LASTEXITCODE before the output is used, or test the output itself (if ($x -notmatch '<expected>') { throw }).",
+            "default_off": {
+              "noise": "86 % read on December 2026 in three sets of repositories (1 of 7 findings right)",
+              "reason_en": "the next step checks the result itself; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_FIXED_TEMP_NAME",
+        "number": "RVC076",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A temporary path with a fixed name ($env:TEMP\\x, Join-Path $env:TEMP 'x', GetTempPath() + 'x')",
+        "what_ru": "Временный путь с фиксированным именем ($env:TEMP\\x, Join-Path $env:TEMP 'x', GetTempPath() + 'x')",
+        "why_en": "Two runs at once overwrite each other's file, and an old file of a failed run is taken as new.",
+        "fix_en": "Create a unique folder: Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()), remove it in finally.",
+        "example": "$zip = Join-Path $env:TEMP 'app.zip'",
+        "notes": "Skips names with a variable, $PID, NewGuid, GetRandomFileName or a subexpression, a path kept in $x and removed (Remove-Item $x) within 10 lines (the file lives only between them).",
+        "sub_rules": [
+          {
+            "id": "fixed-temp-name",
+            "what_en": "$env:TEMP / $env:TMP / GetTempPath() plus a literal name",
+            "what_ru": "$env:TEMP / $env:TMP / GetTempPath() плюс литеральное имя",
+            "example": "Expand-Archive \"$env:TEMP\\setup.zip\" -DestinationPath $dest",
+            "not_flagged": "Join-Path $env:TEMP ([guid]::NewGuid()); New-TemporaryFile",
+            "fix_en": "Make the folder unique per run: $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()).",
+            "default_off": {
+              "noise": "77 % read on December 2026 in three sets of repositories (5 of 22 findings right)",
+              "reason_en": "one-off lab and setup scripts on one machine; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_HARDCODED_TARGET",
+        "number": "RVC077",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "An AD path (OU=...,DC=...) or a share (\\\\server\\share) written in the code outside param()",
+        "what_ru": "Путь AD (OU=...,DC=...) или шара (\\\\server\\share) в коде вне param()",
+        "why_en": "Another domain, server or share needs a change of the code instead of a parameter.",
+        "fix_en": "Take it from a parameter (with this value as the default) or a settings file next to the script.",
+        "example": "Get-ADUser -SearchBase 'OU=Staff,DC=corp,DC=local' -Filter *",
+        "notes": "Skips param() defaults, *.tests.ps1, \\\\localhost and \\\\127.0.0.1.",
+        "sub_rules": [
+          {
+            "id": "ad-path",
+            "what_en": "OU=/CN=/DC= distinguished name in a string",
+            "what_ru": "Отличительное имя OU=/CN=/DC= в строке",
+            "example": "Move-ADObject $user -TargetPath 'OU=Disabled,DC=corp,DC=local'",
+            "not_flagged": "param([string]$TargetOu = 'OU=Disabled,DC=corp,DC=local')",
+            "fix_en": "Declare it in param() with this value as the default.",
+            "default_off": {
+              "noise": "95 % read on December 2026 in three sets of repositories (1 of 20 findings right)",
+              "reason_en": "lab, example and one-site scripts name their own directory path on purpose; a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "unc-share",
+            "what_en": "\\\\server\\share in a string",
+            "what_ru": "\\\\server\\share в строке",
+            "example": "Copy-Item $file '\\\\fs01\\deploy\\'",
+            "not_flagged": "param([string]$Share = '\\\\fs01\\deploy'); '\\\\localhost\\c$'",
+            "fix_en": "Declare it in param() or read it from a settings file next to the script.",
+            "default_off": {
+              "noise": "95 % read on December 2026 in three sets of repositories (1 of 22 findings right)",
+              "reason_en": "lab, example and one-site scripts name their own share on purpose; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_HTTP_DOWNLOAD",
+        "number": "RVC078",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A web request to plain http:// (not localhost)",
+        "what_ru": "Веб-запрос по открытому http:// (не localhost)",
+        "why_en": "Anyone on the network path can change the file or the answer in transit.",
+        "fix_en": "Use HTTPS and check the SHA256 of the file.",
+        "example": "Invoke-WebRequest -Uri 'http://downloads.example.com/agent.msi' -OutFile $msi",
+        "notes": "Skips localhost and private addresses, URLs outside web commands, a downloaded file whose hash or signature the script checks.",
+        "sub_rules": [
+          {
+            "id": "plain-http-url",
+            "what_en": "an http:// string in Invoke-WebRequest, Invoke-RestMethod, iwr, irm, DownloadFile, DownloadString, Start-BitsTransfer, -Uri",
+            "what_ru": "строка http:// в Invoke-WebRequest, Invoke-RestMethod, iwr, irm, DownloadFile, DownloadString, Start-BitsTransfer, -Uri",
+            "example": "irm http://repo.example.com/install.ps1 | iex",
+            "not_flagged": "Invoke-RestMethod -Uri 'http://localhost:8080/health'",
+            "fix_en": "Use https:// and compare the SHA256 of the file with a known value."
+          }
+        ]
+      },
+      {
+        "code": "PS_LOCALIZED_NAME",
+        "number": "RVC079",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "An account or group by its English or Russian name (Administrators, Администраторы, Everyone, SYSTEM)",
+        "what_ru": "Учётная запись или группа по английскому или русскому имени (Administrators, Администраторы, Everyone, SYSTEM)",
+        "why_en": "The names differ in every Windows language: the script fails or grants nothing on another language.",
+        "fix_en": "Use the SID: S-1-5-32-544 Administrators, S-1-5-32-545 Users, S-1-5-32-555 Remote Desktop Users, S-1-1-0 Everyone, S-1-5-11 Authenticated Users, S-1-5-18 SYSTEM.",
+        "example": "Add-LocalGroupMember -Group 'Administrators' -Member $user",
+        "notes": "Reports only the names Windows translates (Administrators, Users, Everyone), given to a command or a class that looks up an account. Skips the names in messages and names of groups the script made itself.",
+        "sub_rules": [
+          {
+            "id": "account-name",
+            "what_en": "a localized built-in name in a statement with LocalGroup, Acl, icacls, an access rule, -Group, -Member, -Identity, -User, Grant-/Revoke-",
+            "what_ru": "встроенное локализованное имя в команде с LocalGroup, Acl, icacls, правилом доступа, -Group, -Member, -Identity, -User, Grant-/Revoke-",
+            "example": "icacls $folder /grant 'Everyone:(R)'",
+            "not_flagged": "Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $user",
+            "fix_en": "Use the SID (-SID S-1-5-32-544, *S-1-1-0 in icacls, New-Object Security.Principal.SecurityIdentifier).",
+            "default_off": {
+              "noise": "35 % read on December 2026 in three sets of repositories (11 of 17 findings right)",
+              "reason_en": "scripts for English systems only, and names the script created itself; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_LOCALIZED_OUTPUT",
+        "number": "RVC080",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "The output of ipconfig, netstat, net, schtasks, systeminfo, whoami /groups, wmic and similar is parsed",
+        "what_ru": "Разбирается вывод ipconfig, netstat, net, schtasks, systeminfo, whoami /groups, wmic и подобных",
+        "why_en": "Their text depends on the Windows language: the parse finds nothing on another language.",
+        "fix_en": "Use cmdlets or CIM (Get-NetIPAddress, Get-CimInstance, Get-LocalGroupMember, Get-ScheduledTask, [Security.Principal.WindowsIdentity]).",
+        "example": "$ip = (ipconfig | Select-String 'IPv4').Line",
+        "notes": "Reports an output that is compared with words of one language. Skips output that is only shown or written to a log, comparisons with names, numbers and SIDs.",
+        "sub_rules": [
+          {
+            "id": "wmic",
+            "what_en": "wmic (deprecated, output depends on the language)",
+            "what_ru": "wmic (устарел, вывод зависит от языка)",
+            "example": "wmic logicaldisk get size,freespace",
+            "not_flagged": "Get-CimInstance Win32_LogicalDisk | Select-Object Size, FreeSpace",
+            "fix_en": "Use Get-CimInstance <class> and read the properties."
+          },
+          {
+            "id": "parsed-output",
+            "what_en": "$x = program / (program) / program ... | of a localized program",
+            "what_ru": "$x = программа / (программа) / программа ... | у локализованной программы",
+            "example": "$tasks = schtasks /query /fo list\nif ($tasks -match 'Status:\\s+Running') { exit 0 }",
+            "not_flagged": "$sid = whoami /user /fo csv /nh; Get-ScheduledTask -TaskName Backup",
+            "fix_en": "Use the cmdlet or CIM class that returns objects (Get-ScheduledTask, Get-NetIPAddress, Get-LocalGroupMember).",
+            "default_off": {
+              "noise": "31 % read on December 2026 in three sets of repositories (9 of 13 findings right)",
+              "reason_en": "words of the output that are the same in every language; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_NATIVE_STDERR_STOP",
+        "number": "RVC081",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "2>&1 on an external program while $ErrorActionPreference = 'Stop' (Windows PowerShell 5.1)",
+        "what_ru": "2>&1 у внешней программы при $ErrorActionPreference = 'Stop' (Windows PowerShell 5.1)",
+        "why_en": "Windows PowerShell 5.1 turns the first stderr line into a terminating error: a program that only warns stops the script.",
+        "fix_en": "Capture stderr with Start-Process -RedirectStandardError, or set $ErrorActionPreference = 'Continue' just around this call and check $LASTEXITCODE.",
+        "example": "$ErrorActionPreference = 'Stop'\n$out = & git fetch 2>&1",
+        "notes": "Skips scripts for PowerShell 7, scripts without Stop, $ErrorActionPreference = 'Continue' or 'SilentlyContinue' in force at the call, 2>&1 of cmdlets and functions.",
+        "sub_rules": [
+          {
+            "id": "stderr-merged",
+            "what_en": "& program ... 2>&1 (or & $exe 2>&1) under Stop",
+            "what_ru": "& программа ... 2>&1 (или & $exe 2>&1) при Stop",
+            "example": "$output = & docker info 2>&1",
+            "not_flagged": "$prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'\n$output = & docker info 2>&1\n$ErrorActionPreference = $prev",
+            "fix_en": "Set $ErrorActionPreference = 'Continue' just around the call, restore it after, and check $LASTEXITCODE."
+          }
+        ]
+      },
+      {
+        "code": "PS_NO_SHOULDPROCESS",
+        "number": "RVC082",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A new script with param() that changes the system (Remove-*, Set-*, Stop-*, msiexec, sc.exe, reg add) without SupportsShouldProcess",
+        "what_ru": "Новый скрипт с param() меняет систему (Remove-*, Set-*, Stop-*, msiexec, sc.exe, reg add) без SupportsShouldProcess",
+        "why_en": "Without -WhatIf the change cannot be tried first: the first run is already the real one.",
+        "fix_en": "Add [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')] and put every change inside if ($PSCmdlet.ShouldProcess(...)).",
+        "example": "param([string]$User)\nRemove-LocalUser -Name $User",
+        "notes": "Skips old scripts, *.psm1 and function libraries, test and smoke-test scripts, scripts without param() (a fixed step run by another tool: a sandbox guest, an Ansible files/ script), scripts with an own -DryRun / -Simulate switch, Stop-Process of processes the script started itself, commands that change only the session (Set-Location, Set-Variable, Set-Clipboard, New-Object...), functions of the script itself.",
+        "sub_rules": [
+          {
+            "id": "system-change",
+            "what_en": "the first system-changing command of a new script with param() and without SupportsShouldProcess",
+            "what_ru": "первая меняющая систему команда нового скрипта с param() без SupportsShouldProcess",
+            "example": "[CmdletBinding()]\nparam([string]$Name)\nStop-Service -Name $Name -Force",
+            "not_flagged": "param([switch]$DryRun) ... ; $p = Start-Process app -PassThru; Stop-Process -Id $p.Id",
+            "fix_en": "Add SupportsShouldProcess to [CmdletBinding()] and wrap the change: if ($PSCmdlet.ShouldProcess($Name, 'Stop service')) { ... }.",
+            "default_off": {
+              "noise": "93 % read on December 2026 in three sets of repositories (2 of 27 findings right)",
+              "reason_en": "internal functions and one-off setup scripts; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_NO_STOP",
+        "number": "RVC083",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A new script without $ErrorActionPreference = 'Stop'",
+        "what_ru": "Новый скрипт без $ErrorActionPreference = 'Stop'",
+        "why_en": "A failed cmdlet only writes an error and the script goes on with an empty or old value.",
+        "fix_en": "Add $ErrorActionPreference = 'Stop' at the start and check $LASTEXITCODE after external programs.",
+        "example": "param([string]$Path)\n$files = Get-ChildItem $Path\nRemove-Item $files",
+        "notes": "Skips old scripts, *.psm1 and function libraries, *.tests.ps1, a script without variables (a list of independent commands), -ErrorAction Stop with try/catch in the script, a project where no other PowerShell script sets Stop (the project convention).",
+        "sub_rules": [
+          {
+            "id": "new-script",
+            "what_en": "a new script that never sets $ErrorActionPreference = 'Stop'",
+            "what_ru": "новый скрипт, нигде не ставящий $ErrorActionPreference = 'Stop'",
+            "example": "$config = Get-Content $path | ConvertFrom-Json\nSet-Service -Name $config.Service -StartupType Automatic",
+            "not_flagged": "$ErrorActionPreference = 'Stop' at the start; Write-Host 'Hello'",
+            "fix_en": "Add $ErrorActionPreference = 'Stop' after param().",
+            "default_off": {
+              "noise": "74 % read on December 2026 in three sets of repositories (7 of 27 findings right)",
+              "reason_en": "scripts that check each result themselves, and examples; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_NO_STRICT_MODE",
+        "number": "RVC084",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A new script without Set-StrictMode that reads a variable no line set before",
+        "what_ru": "Новый скрипт без Set-StrictMode, который читает переменную, не заданную ни одной строкой выше",
+        "why_en": "A misspelled or unset variable is an empty value: the script works on $null instead of failing.",
+        "fix_en": "Add Set-StrictMode -Version 3.0 at the start.",
+        "example": "$name = Read-Host 'Name'\nRemove-Item \"C:\\Data\\$nmae\" -Recurse",
+        "notes": "Skips old scripts, *.psm1 and function libraries, *.tests.ps1, Set-PSDebug -Strict, a script without variables, a script where every variable is set before it is read (param, =, [type]$x, foreach), a project where no other PowerShell script uses Set-StrictMode (the project convention).",
+        "sub_rules": [
+          {
+            "id": "new-script",
+            "what_en": "a new script without Set-StrictMode that reads a variable before any line sets it",
+            "what_ru": "новый скрипт без Set-StrictMode, читающий переменную до её задания",
+            "example": "param([string]$Name)\nWrite-Host \"Hello $UserName\"",
+            "not_flagged": "param([string]$Name)\nWrite-Host \"Hello $Name\"; Set-StrictMode -Version 3.0",
+            "fix_en": "Add Set-StrictMode -Version 3.0 after param() and fix the variables it reports.",
+            "default_off": {
+              "noise": "67 % read on December 2026 in three sets of repositories (9 of 27 findings right)",
+              "reason_en": "scripts that set every variable before they read it, and examples; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_PROGRESS",
+        "number": "RVC085",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A download to a file, an archive or a copy to a session with the progress bar on in Windows PowerShell 5.1",
+        "what_ru": "Скачивание в файл, архив или копирование в сессию с включённым индикатором прогресса в Windows PowerShell 5.1",
+        "why_en": "Windows PowerShell 5.1 redraws the progress bar for every block: a download or an archive is many times slower.",
+        "fix_en": "Add $ProgressPreference = 'SilentlyContinue' at the start.",
+        "example": "Invoke-WebRequest -Uri $url -OutFile $zip",
+        "notes": "Skips scripts with $ProgressPreference set, scripts for PowerShell 7, a request kept in memory (Invoke-WebRequest without -OutFile), Start-BitsTransfer. web-download is told only for a program, an archive or an image: the bar slows large files.",
+        "sub_rules": [
+          {
+            "id": "web-download",
+            "what_en": "Invoke-WebRequest / iwr -OutFile of a program, an archive or an image",
+            "what_ru": "Invoke-WebRequest / iwr -OutFile программы, архива или образа",
+            "example": "iwr https://example.com/app-setup.exe -OutFile $setup",
+            "not_flagged": "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri $api -Method Post -Body $json",
+            "fix_en": "Set $ProgressPreference = 'SilentlyContinue' before the download."
+          },
+          {
+            "id": "archive",
+            "what_en": "Expand-Archive or Compress-Archive",
+            "what_ru": "Expand-Archive или Compress-Archive",
+            "example": "Expand-Archive -Path $zip -DestinationPath $dest",
+            "not_flagged": "$ProgressPreference = 'SilentlyContinue' before Expand-Archive",
+            "fix_en": "Set $ProgressPreference = 'SilentlyContinue' before the archive command.",
+            "default_off": {
+              "noise": "86 % read on December 2026 in three sets of repositories (3 of 22 findings right)",
+              "reason_en": "the progress bar slows only large archives; a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "copy-to-session",
+            "what_en": "Copy-Item -ToSession",
+            "what_ru": "Copy-Item -ToSession",
+            "example": "Copy-Item $file -Destination C:\\Temp -ToSession $session",
+            "not_flagged": "$ProgressPreference = 'SilentlyContinue' before Copy-Item -ToSession",
+            "fix_en": "Set $ProgressPreference = 'SilentlyContinue' before the copy.",
+            "default_off": {
+              "noise": "100 % read on December 2026 in three sets of repositories (0 of 6 findings right)",
+              "reason_en": "the progress bar slows only large copies; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_REMOVE_RECURSE",
+        "number": "RVC086",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Remove-Item -Recurse (rm -r, rd, [IO.Directory]::Delete($p, $true)) of a root folder or a computed path without a check",
+        "what_ru": "Remove-Item -Recurse (rm -r, rd, [IO.Directory]::Delete($p, $true)) корня или вычисленного пути без проверки",
+        "why_en": "An empty or wrong variable turns the path into a drive or a user folder, and the delete removes it.",
+        "fix_en": "Resolve it (Resolve-Path -LiteralPath or [IO.Path]::GetFullPath), check that it is not empty and .StartsWith($allowedRoot + '\\') before the delete.",
+        "example": "Remove-Item -Recurse -Force \"$root\\$name\"",
+        "notes": "Reports a path whose last part may be empty or that is wholly what the caller gave. Skips a value checked before, a mandatory parameter with a fixed end, a temporary folder of the script, a fixed path, delete without -Recurse.",
+        "sub_rules": [
+          {
+            "id": "root-folder",
+            "what_en": "a recursive delete of a literal root: C:\\, \\, C:\\Windows, C:\\Users, C:\\Program Files",
+            "what_ru": "рекурсивное удаление литерального корня: C:\\, \\, C:\\Windows, C:\\Users, C:\\Program Files",
+            "example": "Remove-Item 'C:\\' -Recurse -Force",
+            "not_flagged": "Remove-Item 'C:\\Temp\\build' -Recurse -Force",
+            "fix_en": "Delete the exact folder, never a root."
+          },
+          {
+            "id": "computed-path",
+            "what_en": "a recursive delete of a variable whose value is not checked and not fixed",
+            "what_ru": "рекурсивное удаление переменной, значение которой не проверено и не фиксировано",
+            "example": "$target = Join-Path $base $name\nRemove-Item $target -Recurse -Force",
+            "not_flagged": "$dir = Join-Path $env:LOCALAPPDATA 'MyApp'; Remove-Item $dir -Recurse",
+            "fix_en": "Resolve the path, check it is under the allowed root, then delete: if (-not $full.StartsWith($root + '\\')) { throw }.",
+            "default_off": {
+              "noise": "82 % read on December 2026 in three sets of repositories (2 of 11 findings right)",
+              "reason_en": "the callers of the function never give an empty or a foreign path; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_SCRIPT_CALL",
+        "number": "RVC087",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "PSScriptAnalyzer reads one file and does not know the parameters of a script another file starts",
+        "what_en": "A .ps1 of the repository is started with a parameter it does not have, or without a mandatory one",
+        "what_ru": "Скрипт .ps1 репозитория запускают с параметром, которого у него нет, или без обязательного",
+        "why_en": "A script with [CmdletBinding()] or [Parameter()] stops with an error; another one loses the value silently. A missing mandatory parameter asks for input that never comes. Nothing says so before the call runs.",
+        "fix_en": "Give the parameters of the param block of the script, or add the parameter to the script.",
+        "example": "subprocess.run(['powershell', '-File', 'tools/deploy.ps1', '-Sever', name])",
+        "notes": "Reads calls from Python (subprocess), Ansible (script, win_shell, win_command, win_powershell), CI files and PowerShell, and the callers of a script whose param block changed. Silent when the parameters cannot be known: splatting, a list or a command built at run time, a jinja template, $args, ValueFromRemainingArguments, dynamic parameters, a script that is not certainly the one of the repository; common parameters and shortened names are accepted. No measured precision: 143 of 148 calls broken on purpose were found, and real repositories gave 0 findings.",
+        "sub_rules": [
+          {
+            "id": "unknown-parameter",
+            "what_en": "the call gives a parameter the param block of the script does not have",
+            "what_ru": "в вызове есть параметр, которого нет в блоке param скрипта",
+            "example": "win_shell: powershell -File C:\\deploy\\install.ps1 -Verson 5",
+            "not_flagged": "& $PSScriptRoot\\deploy.ps1 @params; -Verbose of a script with [CmdletBinding()]; -Serv for -Server",
+            "fix_en": "Use the name from the param block of the script."
+          },
+          {
+            "id": "missing-mandatory",
+            "what_en": "the call leaves out a mandatory parameter of the script",
+            "what_ru": "в вызове нет обязательного параметра скрипта",
+            "example": "& $PSScriptRoot\\deploy.ps1 -Verbose",
+            "not_flagged": "& $PSScriptRoot\\deploy.ps1 srv01 (by position); a parameter mandatory only in one parameter set",
+            "fix_en": "Give the parameter, or give it a default in the script and drop Mandatory."
+          }
+        ]
+      },
+      {
+        "code": "PS_SECRET_LITERAL",
+        "number": "RVC088",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A password, token or key written in the code ($password = '...', -Password '...', ConvertTo-SecureString '...')",
+        "what_ru": "Пароль, токен или ключ в коде ($password = '...', -Password '...', ConvertTo-SecureString '...')",
+        "why_en": "The secret stays in the repository history and on every copy of the script.",
+        "fix_en": "Take a [pscredential] parameter or read it with Get-Secret (SecretManagement).",
+        "example": "$password = 'P@ssw0rd!'",
+        "notes": "Skips empty values, placeholders (<...>, ***, {{...}}), values from a variable, names that end in file, path, name, url, prompt and the like.",
+        "sub_rules": [
+          {
+            "id": "variable-literal",
+            "what_en": "$...password / token / secret / apikey... = 'literal'",
+            "what_ru": "$...password / token / secret / apikey... = 'литерал'",
+            "example": "$apiToken = 'ghp_1234567890abcdef'",
+            "not_flagged": "$apiToken = $env:API_TOKEN; $passwordFile = 'secret.txt'",
+            "fix_en": "Read it at run time: $apiToken = Get-Secret -Name ApiToken -AsPlainText (or an environment variable)."
+          },
+          {
+            "id": "parameter-literal",
+            "what_en": "-Password / -Token / -ApiKey / -Secret 'literal'",
+            "what_ru": "-Password / -Token / -ApiKey / -Secret 'литерал'",
+            "example": "Connect-Service -Token 'abc123secret'",
+            "not_flagged": "Connect-Service -Token $token",
+            "fix_en": "Pass a variable filled from Get-Secret or a [pscredential] parameter."
+          },
+          {
+            "id": "secure-string-literal",
+            "what_en": "ConvertTo-SecureString 'literal' (-AsPlainText)",
+            "what_ru": "ConvertTo-SecureString 'литерал' (-AsPlainText)",
+            "example": "$secure = ConvertTo-SecureString 'Winter2024!' -AsPlainText -Force",
+            "not_flagged": "$secure = Read-Host -AsSecureString 'Password'",
+            "fix_en": "Take a [pscredential] parameter or Get-Secret; never a literal password."
+          }
+        ]
+      },
+      {
+        "code": "PS_SESSION_IN_LOOP",
+        "number": "RVC089",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "New-PSSession or New-CimSession inside a loop",
+        "what_ru": "New-PSSession или New-CimSession в цикле",
+        "why_en": "A remote session per item: each one is a new connection and authentication, and sessions left open use up the server limit.",
+        "fix_en": "Invoke-Command -ComputerName @(...) -ThrottleLimit <n>, or open the sessions once before the loop and reuse them.",
+        "example": "foreach ($server in $servers) { $s = New-PSSession $server; Invoke-Command -Session $s { ... } }",
+        "notes": "Skips sessions opened outside loops.",
+        "sub_rules": [
+          {
+            "id": "session-per-item",
+            "what_en": "New-PSSession / New-CimSession in foreach, for, while, do, ForEach-Object",
+            "what_ru": "New-PSSession / New-CimSession в foreach, for, while, do, ForEach-Object",
+            "example": "$servers | ForEach-Object { New-CimSession -ComputerName $_ }",
+            "not_flagged": "$sessions = New-PSSession -ComputerName $servers",
+            "fix_en": "Open all sessions in one call before the loop (New-PSSession -ComputerName $servers) or use Invoke-Command -ComputerName $servers.",
+            "default_off": {
+              "noise": "100 % read on December 2026 in three sets of repositories (0 of 22 findings right)",
+              "reason_en": "loops over a few hosts; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_SLEEP_WITHOUT_LOOP",
+        "number": "RVC090",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A fixed Start-Sleep in a script that never polls a condition",
+        "what_ru": "Фиксированный Start-Sleep в скрипте, который нигде не опрашивает условие",
+        "why_en": "A fixed wait is either too short (the next step fails on a slow machine) or too long (every run waits).",
+        "fix_en": "Poll the condition in a loop with a timeout (or Restart-Computer -Wait -For PowerShell -Timeout).",
+        "example": "Restart-Service Spooler\nStart-Sleep -Seconds 30\nGet-Printer",
+        "notes": "Reports a fixed pause between a step that needs time (Start-Service, Restart-Computer, a program) and the step that needs its result. Skips the pause of a poll, a script that polls or waits somewhere, pauses before a screen or a message.",
+        "sub_rules": [
+          {
+            "id": "fixed-wait",
+            "what_en": "Start-Sleep / sleep outside a loop in a script without any poll",
+            "what_ru": "Start-Sleep / sleep вне цикла в скрипте без опроса",
+            "example": "Start-Service $name\nsleep 10\nInvoke-RestMethod $healthUrl",
+            "not_flagged": "while (-not (Test-NetConnection $h -Port 443).TcpTestSucceeded) { Start-Sleep 2 }",
+            "fix_en": "Wait for the condition: do { Start-Sleep 2 } until ((Get-Service $name).Status -eq 'Running' -or (Get-Date) -gt $deadline).",
+            "default_off": {
+              "noise": "too few findings to prove it: 2 of 2 right, all in one repository, read on December 2026 in three sets of repositories",
+              "reason_en": "a fixed pause is told only between a step that needs time and the step that needs its result; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_TLS12",
+        "number": "RVC091",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A web request in a script that never sets [Net.ServicePointManager]::SecurityProtocol (Windows PowerShell 5.1)",
+        "what_ru": "Веб-запрос в скрипте, который нигде не задаёт [Net.ServicePointManager]::SecurityProtocol (Windows PowerShell 5.1)",
+        "why_en": "Windows PowerShell 5.1 on older .NET may offer only TLS 1.0/1.1: HTTPS servers that require TLS 1.2 refuse the request.",
+        "fix_en": "Add [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 before the first request.",
+        "example": "Invoke-RestMethod -Uri 'https://api.example.com/items'",
+        "notes": "Reports a web request to a public https host. Skips scripts with SecurityProtocol set, scripts for PowerShell 7 or that ask for the version, modules whose loader sets it, private addresses.",
+        "sub_rules": [
+          {
+            "id": "tls-not-set",
+            "what_en": "the first web command of a script without SecurityProtocol",
+            "what_ru": "первая веб-команда скрипта без SecurityProtocol",
+            "example": "(New-Object Net.WebClient).DownloadString($url)",
+            "not_flagged": "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12",
+            "fix_en": "Turn on Tls12 with -bor once before the first request."
+          }
+        ]
+      },
+      {
+        "code": "PS_UNNEEDED_FUNCTION",
+        "number": "RVC092",
+        "area": "powershell",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "PSScriptAnalyzer reads one file: it sees neither the copy in another file nor the callers",
+        "what_en": "A PowerShell function that is not needed: a copy of a function of the repository, or one that nothing calls",
+        "what_ru": "Лишняя функция PowerShell: копия функции репозитория или функция, которую никто не вызывает",
+        "why_en": "A copy is fixed in one place and stays broken in the other; a function nobody calls is read and kept for nothing.",
+        "fix_en": "Call the function that exists, or delete the function.",
+        "example": "function Get-FreeSpace { ... }  # the same text stands in lib/Disk.ps1",
+        "notes": "The change wrote the first line of the function. Skips tests and samples, code of others (vendor, .tool folders), functions shorter than 6 lines, the same file kept in several versions, a script that loads no other file (it may be sent to a machine alone), functions of an exported module, names that may be put together at run time, a file of functions most of which have no caller.",
+        "sub_rules": [
+          {
+            "id": "copied-function",
+            "what_en": "the same text, without comments and spaces, as a function of another file of the repository",
+            "what_ru": "тот же текст без комментариев и пробелов, что у функции другого файла репозитория",
+            "example": "function Write-Log { ... }  # in a.ps1 and in b.ps1",
+            "not_flagged": "v1/Module/Tools.psm1 and v2/Module/Tools.psm1",
+            "fix_en": "Keep one function in a module and load it in both scripts.",
+            "default_off": {
+              "noise": "17 % read only on the repositories the rule was written on: 19 of 23 findings right",
+              "reason_en": "its precision on unseen repositories is not known; a repository that follows the script standard turns it on (enable)"
+            }
+          },
+          {
+            "id": "uncalled-function",
+            "what_en": "the name of a function of a script, or of the private folder of a module, stands nowhere else in the repository",
+            "what_ru": "имя функции скрипта или закрытой папки модуля больше нигде в репозитории не встречается",
+            "example": "function Get-OldReport { ... }  # nothing calls it",
+            "not_flagged": "a function of a file that is loaded; & \"Install-$name\" in the same module",
+            "fix_en": "Delete the function.",
+            "default_off": {
+              "noise": "23 % read only on the repositories the rule was written on: 17 of 22 findings right",
+              "reason_en": "its precision on unseen repositories is not known; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_UNPINNED_INSTALL",
+        "number": "RVC093",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Install-Module / Install-Script / Save-Module / Update-*, Install-Package, choco or winget install without a fixed version",
+        "what_ru": "Install-Module / Install-Script / Save-Module / Update-*, Install-Package, choco или winget install без фиксированной версии",
+        "why_en": "Every run can get another version: a new release breaks the script, or a changed gallery package runs as admin.",
+        "fix_en": "Pin the version (-RequiredVersion, --version).",
+        "example": "Install-Module -Name Pester -Force",
+        "notes": "Skips any version parameter (-RequiredVersion, -MaximumVersion, --version, -v), a version in a splatted table or in the pipeline, a function of the script itself named like the cmdlet, an installer for its user (install.ps1, setup.ps1, bootstrap.ps1, get.ps1), a branch that runs when no version is given.",
+        "sub_rules": [
+          {
+            "id": "gallery-module",
+            "what_en": "Install-Module, Install-Script, Save-Module without -RequiredVersion; Update-Module / Update-Script",
+            "what_ru": "Install-Module, Install-Script, Save-Module без -RequiredVersion; Update-Module / Update-Script",
+            "example": "Install-Module -Name DockerMsftProvider -Repository PSGallery -Force",
+            "not_flagged": "Install-Module -Name Pester -RequiredVersion 5.5.0",
+            "fix_en": "Pin the module: -RequiredVersion <x.y.z> (code from the gallery runs in the session)."
+          },
+          {
+            "id": "package-provider",
+            "what_en": "Install-Package (PackageManagement) without -RequiredVersion",
+            "what_ru": "Install-Package (PackageManagement) без -RequiredVersion",
+            "example": "Install-Package -Name docker -ProviderName DockerMsftProvider -Force",
+            "not_flagged": "Install-Package -Name docker -RequiredVersion 20.10.9; function Install-Package { ... } of the script",
+            "fix_en": "Add -RequiredVersion <x.y.z>."
+          },
+          {
+            "id": "package-manager",
+            "what_en": "choco install / upgrade, winget install / upgrade without --version",
+            "what_ru": "choco install / upgrade, winget install / upgrade без --version",
+            "example": "choco install git -y",
+            "not_flagged": "choco install git --version 2.44.0 -y; winget install in install.ps1 of a product",
+            "fix_en": "Add --version <x.y.z> (winget: --version, choco: --version) so every machine gets the same build.",
+            "default_off": {
+              "noise": "44 % read on December 2026 in three sets of repositories (9 of 16 findings right)",
+              "reason_en": "build images and lab machines take the newest package on purpose; a repository that follows the script standard turns it on (enable)"
+            }
+          }
+        ]
+      },
+      {
+        "code": "PS_WIN32_PRODUCT",
+        "number": "RVC094",
+        "area": "powershell",
+        "severity": "BLOCKING",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "Win32_Product (Get-WmiObject / Get-CimInstance)",
+        "what_ru": "Win32_Product (Get-WmiObject / Get-CimInstance)",
+        "why_en": "Every query of Win32_Product runs a consistency check (and repair) of every installed MSI: minutes, and it can change installed programs.",
+        "fix_en": "Read the Uninstall registry keys (HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall and WOW6432Node).",
+        "example": "Get-WmiObject -Class Win32_Product | Where-Object Name -like '*Agent*'",
+        "notes": "Skips comments.",
+        "sub_rules": [
+          {
+            "id": "win32-product-query",
+            "what_en": "Win32_Product in code (Get-WmiObject, Get-CimInstance, [wmiclass], a WQL string)",
+            "what_ru": "Win32_Product в коде (Get-WmiObject, Get-CimInstance, [wmiclass], строка WQL)",
+            "example": "Get-CimInstance -Query \"SELECT * FROM Win32_Product WHERE Name LIKE '%Java%'\"",
+            "not_flagged": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'",
+            "fix_en": "Read DisplayName / DisplayVersion from the Uninstall registry keys (both 64- and 32-bit)."
+          }
+        ]
+      }
+    ],
+    "UNKNOWN_MEMBER": [
+      {
+        "code": "ANSIBLE",
+        "number": "RVC006",
+        "area": "ansible",
+        "severity": "CHECK",
+        "analog": "",
+        "linter_misses": "",
+        "what_en": "A role names a file, a handler or a variable that the repository does not have",
+        "what_ru": "Роль называет файл, обработчик или переменную, которых в репозитории нет",
+        "why_en": "The play stops in the middle, on the hosts, and only when that task runs.",
+        "fix_en": "Name the file, the handler or the variable that exists.",
+        "example": "- template: src=app.conf.j2 dest=/etc/app.conf   # templates/ has only app.j2",
+        "notes": "Silent where a value comes from outside: a name with {{ }}, a role or a collection that is not in the repository. A finding is shown when the branch changed its line or a file it is compared with, or took away what it names.",
+        "sub_rules": [
+          {
+            "id": "source-missing",
+            "what_en": "template or copy with a src that no folder Ansible looks into has",
+            "what_ru": "template или copy: src нет ни в одной папке, где его ищет Ansible",
+            "example": "- template: {src: app.conf.j2, dest: /etc/app.conf}   # the file is app.j2",
+            "not_flagged": "a src with {{ }}, remote_src, src=... in one string, a file that git ignores or another task makes on the machine of the playbook",
+            "fix_en": "name the file that exists"
+          },
+          {
+            "id": "handler-unknown",
+            "what_en": "notify of a name that no handler of the repository has",
+            "what_ru": "notify называет обработчик, которого в репозитории нет",
+            "example": "- copy: src=a.conf dest=/etc/a.conf\n  notify: restart ngnix",
+            "not_flagged": "a play that takes roles from outside the repository, a repository without handlers, a listen name, a name with {{ }}",
+            "fix_en": "use the name of the handler"
+          },
+          {
+            "id": "variable-undefined",
+            "what_en": "a variable read without a default that nothing in the repository sets, passes or explains",
+            "what_ru": "переменная читается без default, и ничто в репозитории её не задаёт и не описывает",
+            "example": "listen {{ app_prt }};   # defaults/main.yml has app_port",
+            "not_flagged": "default(), is defined, a guard with when, a variable named in a document",
+            "fix_en": "set it in defaults/main.yml or read it with default()",
+            "default_off": {
+              "noise": "0 of 6 read findings, 82 projects December 2026",
+              "reason_en": "too few to prove: 6 findings in 2 projects"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "texts": {
+    "DUPLICATE_CONSTANT": {
+      "notes": "Skips enum members, common plain words in other packages, ansible doc names. Add call is BLOCKING for module-level text copies, else CHECK. JavaScript and TypeScript have same-script-values only."
+    },
+    "DUPLICATE_CONSTANT/same-folder": {
+      "not_flagged": "peer modules that do not import each other with their own settings (DB_RETRIES of two datasources, a name other modules give another value, a name of one subject word that names neither module), private copies in both modules, program scripts or Ansible modules on both sides, modules whose file name cannot be imported; an example or template file, two variants of one module with mostly the same names, a module that does its work when it is imported"
+    },
+    "DUPLICATE_FUNCTION/function-copy": {
+      "not_flagged": "sync and async forms with an await in the lines, two versions of an API side by side (v1/ and v2/, api_v1.py and api_v2.py), migrations, a file next to its example (settings_example.py), two themes, symlinks, generated files, tests; when little is the same: a version, legacy or deprecated folder on one side only, hooks of a framework, calls of super(), helpers each module defines its own way, main() of an Ansible module with its argument_spec; a function marked deprecated by a decorator or a warning; unless many statements in a row are equal: two route handlers with other typed parameters, one function per model typed for its own model, a short helper of two standalone scripts, a docstring that says deprecated, two functions with only the test of the input in common"
+    },
+    "DUPLICATE_FUNCTION/likely-copy": {
+      "not_flagged": "only counted (--weak): two functions whose every statement that does work differs in more than a value (only the frame of a handler is equal), copies that have fewer than two tests, loops and raises and fewer than four working statements in common without a place that differs (not five lines and more without a place that differs, or a whole function that decides something and differs in at most two places), code put away; a report on the whole project shows the 20 strongest and the number of the others; sync and async forms with an await in the lines, two versions of an API side by side (v1/ and v2/, api_v1.py and api_v2.py), migrations, a file next to its example (settings_example.py), two themes, symlinks, generated files, tests; when little is the same: a version, legacy or deprecated folder on one side only, hooks of a framework, calls of super(), helpers each module defines its own way, main() of an Ansible module with its argument_spec; at any size: two route handlers with other typed parameters, one function per model typed for its own model, a short helper of two standalone scripts, a deprecated function, two functions with only the test of the input in common, opposite operations (add and remove) with little else in common, two lists of declarations (add_argument lines, returned parameters); two functions called main, a deprecated folder; in a Python project of a hundred functions and more: functions and parts of them that share little work of their own, by a weighted sum of facts (statements many functions of the project have, places that differ, lines a shared function saves, a hook many classes write), but never a whole function equal to another one without a place that differs whose body decides something (a condition, a loop, a try). In a smaller project nothing is weighed, for it cannot say what is common: only main and deprecated folders are left out, so more of the findings there are not worth a change"
+    },
+    "ENV_VARIABLE": {
+      "linter_misses": "A linter reads one file: it does not compare the variables the program reads with .env examples, compose, Dockerfile, CI, Helm, Ansible and the documents."
+    },
+    "SH_FIXED_TMP": {
+      "notes": "Skips files that use mktemp, names with $$ or a variable (/tmp/out.$$), a path only read (a report another program writes), tests/ and molecule/ folders and test scripts, paths given to ansible, files (not folders) of scripts that run in a container (docker/, a Dockerfile role, .devcontainer/, initdb.d/, entrypoints) or on a CI machine (ci/, gate/, .github/, also through a symlink, or called by a CI configuration), a tmpfs mounted on /tmp, marker files (touch and -f only), and a cache variable (NODE_COMPILE_CACHE=/tmp/x)."
+    },
+    "UNUSED_NEW_CODE/unused-class": {
+      "not_flagged": "(reported as unused-class-hint instead: no file starts a service, a published package (not for a _name or a _module), no module imports the module, a copied or generated module, a sample or a tool, names taken at run time that fit it (getattr(self, kind) for a method of the class, globals()[name] for a function), a host manifest beside the module, a server only in another package or in a demo beside the installed one, an empty body, an abstract base, an SQLAlchemy table, a class that sets one value, a TODO inside, a class with a sibling that a setting names by its path, a public function or class while a submodule on sys.path is not here, an entry point of Python-Markdown, IPython or Sphinx, a function named as a setting (ALL_CAPITALS), one of a set of unused names that differ in one word, the other half of a pair in use (register and unregister), a folder of old code (legacy/) or of exercises, a text of the author that calls it a debugging or test tool, old or a public contract, a module that calls itself a library of such parts, a class or function that the __init__.py of a published package imports or lists, a second name of another method that takes the same arguments, a module of another project (its .dist-info folder beside it, a __copyright__ or a copyright line at its head whose holder the licence of the project does not name), a name the documentation of an installed package lists (automodule); for a method also: a class nobody uses, a mixin, a client or an SDK module, a base outside the project, an override that calls super().name(), an object handed to a library, a module that imports nothing of the project.) Ansible plugin classes found by name (FilterModule, ModuleDocFragment, LookupModule), registered classes, abstract models, subclasses registered by a base (metaclass=, __init_subclass__), collected by introspection (inspect.isclass + issubclass, __subclasses__(), also by a function that is given the base) or by a name suffix the loader tests (endswith('Model')), a class or the module of a plugin named by a dotted text built at run time ('app.views.Label%sView', import_module(f'app.providers.{kind}_provider')), ansible-lint rules, a library copied into vendor/, a class somebody may load by its base: a library base above it, also through classes of the project (a scrapy spider, an Odoo model, a config flow); still reported when the project itself names the heirs of that base (exceptions, serializers, forms, pydantic models, a base two thirds of whose other heirs are named); a base that is not resolved or has a metaclass or decorator that is not known; unittest cases; classes of a module a loader walks with isclass"
+    },
+    "UNUSED_NEW_CODE/unused-class-hint": {
+      "not_flagged": "not reported at all: a table of SQLAlchemy or Django, a class for others to implement, old code, samples or benchmarks the program does not import, a module that takes names at run time, a hook gunicorn or another tool calls in its file, a list of two or more constants (Enum), a name whose shape is built for getattr, import_string, globals()[...] or a function of the project that looks names up, a benchmark asv collects by its name (time_sort in benchmarks/), Python itself installed into the repository (lib/python3.12/), a method of a module that imports nothing of the project, unless its class is a table of Django or SQLAlchemy; Ansible plugin classes found by name (FilterModule, ModuleDocFragment, LookupModule), registered classes, abstract models, subclasses registered by a base (metaclass=, __init_subclass__), collected by introspection (inspect.isclass + issubclass, __subclasses__(), also by a function that is given the base) or by a name suffix the loader tests (endswith('Model')), a class or the module of a plugin named by a dotted text built at run time ('app.views.Label%sView', import_module(f'app.providers.{kind}_provider')), ansible-lint rules, a library copied into vendor/, a class somebody may load by its base: a library base above it, also through classes of the project (a scrapy spider, an Odoo model, a config flow); still reported when the project itself names the heirs of that base (exceptions, serializers, forms, pydantic models, a base two thirds of whose other heirs are named); a base that is not resolved or has a metaclass or decorator that is not known; unittest cases; classes of a module a loader walks with isclass; a class luigi, manim, locust or scrapy runs by the name typed on the command line"
+    },
+    "WRAPPER_CLASS/stored-object-call": {
+      "not_flagged": "data holders (__init__ keeps more than the method reads), classes subclassed, passed or named in text, protocol objects (write, __call__), Ansible plugin classes"
+    },
+    "WRAPPER_CLASS": {
+      "default_off": {
+        "noise": "95 % of the findings read, December 2026 (19 of 20 noise)",
+        "reason_en": "most one-method classes are framework hooks found by name (Ansible FilterModule), bases of generated classes or the project's own pattern used in several places; off until the check sees a class used once and nothing that needs the class"
+      }
+    }
+  }
+}

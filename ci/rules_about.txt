@@ -1,0 +1,449 @@
+= Copies and code nobody needs | Копии и лишний код
+
+DUPLICATE_FUNCTION
+en | A function repeats another one | A new function or method does what the project already has: word for word, with other names, or almost the same. Later a mistake is repaired in one copy and forgotten in the other. | Call the function that exists and delete the new one.
+ru | Функция повторяет другую | Новая функция или метод делает то же, что уже есть в проекте: слово в слово, с другими именами или почти так же. Ошибку потом исправят в одной копии и забудут в другой. | Вызвать существующую функцию, новую удалить.
+
+DUPLICATE_BLOCK
+en | A piece of code is repeated | Several lines in a row are already written in another place of the project, or twice in one function. | Move them into one function, or call the one that exists.
+ru | Кусок кода повторяется | Несколько строк подряд уже написаны в другом месте проекта или дважды в одной функции. | Вынести в одну функцию или вызвать ту, что уже есть.
+
+DUPLICATE_CLASS
+en | A class repeats another one | A new class does the same work as an existing one. | Keep one of them, or move what they share into a base class.
+ru | Класс повторяет другой | Новый класс делает ту же работу, что существующий. | Оставить один или вынести общее в базовый класс.
+
+DUPLICATE_CONSTANT
+en | A second constant with the same value | The project already has a constant with this name and this value. When the value changes, one of the two will be forgotten. | Import the constant that exists.
+ru | Вторая константа с тем же значением | Константа с таким же именем и значением уже объявлена в проекте. При изменении одну из них забудут. | Импортировать существующую.
+
+USE_EXISTING_CONSTANT
+en | A value is typed by hand although it has a name | The code has a text or a number for which the project already has a constant or a member of choices. | Use the name instead of the value.
+ru | Значение вписано руками, хотя у него есть имя | В коде стоит строка или число, для которого в проекте уже есть константа или вариант из choices. | Подставить имя вместо значения.
+
+UNNAMED_VALUE
+en | One value in several files, and no name for it | The same text, for example a status, is written in several files and has no name anywhere. A misspelling in one of them causes no error. | Make a constant or a TextChoices class and use it everywhere.
+ru | Одно и то же значение без имени в разных файлах | Одинаковая строка, например статус, написана в нескольких файлах и нигде не названа. Опечатка в ней не вызовет ошибки. | Завести константу или TextChoices.
+
+SIMILAR_FUNCTION
+en | A function answers a question that is already answered | A new function compares the same values as an existing one, only written in another way. | Read both. Keep one if they always give the same answer.
+ru | Функция решает уже решённый вопрос | Новая функция сравнивает те же значения, что существующая, но написана по-другому. | Прочитать обе и оставить одну, если ответ одинаковый.
+
+SIMILAR_QUERY
+en | A similar query already exists | A new function reads the same model with the same conditions as an existing function. | Call the function that exists, or move the condition into the manager of the model.
+ru | Похожий запрос уже есть | Новая функция читает ту же модель с теми же условиями, что существующая. | Вызвать существующую или вынести условие в менеджер.
+
+WRAPPER_FUNCTION
+en | A function that only calls another one | The function passes its arguments to another function and adds nothing. | Call the other function directly.
+ru | Функция-пустышка | Функция только передаёт свои аргументы другой функции и ничего не добавляет. | Вызывать нужную функцию напрямую.
+
+WRAPPER_CLASS
+en | A class that only makes one call | The class has one method, and this method only calls something else. | Use a function or the call itself.
+ru | Класс-пустышка | В классе один метод, который только вызывает что-то другое. | Заменить функцией или прямым вызовом.
+
+UNUSED_NEW_CODE
+en | Nobody uses this code | A new function, class, method, task or component is not called anywhere. What Django, DRF and Celery call by themselves is taken into account. | Delete it, or connect it if that was forgotten.
+ru | Код никто не использует | Новая функция, класс, метод, задача или компонент нигде не вызывается. Учитывается то, что Django, DRF и Celery вызывают сами. | Удалить или подключить, если забыли.
+
+LEFT_BEHIND
+en | Something is left after a change | The branch removed the last use of a function, a constant or a template, but the definition is still there. The rule also finds a condition that now always gives one answer, and a list that is filled and never read. | Delete what is left.
+ru | Остатки после правки | Ветка убрала последнее использование функции, константы или шаблона, а само определение осталось. Сюда же входит условие, которое теперь всегда даёт один ответ, и список, который наполняют, но не читают. | Удалить остатки.
+
+OPTION_NEVER_PASSED
+en | A parameter nobody passes | The function has an optional parameter, and every call leaves the default value. The part of the code for another value never runs. | Remove the parameter and its part of the code.
+ru | Параметр, который никто не передаёт | У функции есть необязательный параметр, но все вызовы оставляют значение по умолчанию. Ветка кода для другого значения не работает никогда. | Убрать параметр и его ветку.
+
+ARGUMENT_LOST
+en | A passed value is lost | A caller passes an argument, and the function never reads it. It looks like a setting that works, but it changes nothing. | Use the parameter in the function, or remove it.
+ru | Переданное значение теряется | Вызывающий код передаёт аргумент, а функция его не читает. Кажется, что настройка действует, но она ни на что не влияет. | Использовать параметр в функции или убрать его.
+
+RESULT_NOT_READ
+en | Nobody reads the answer of the function | The function returns True, False or another sign, and no call looks at it. | Check the answer, or return nothing.
+ru | Ответ функции никто не читает | Функция возвращает True, False или другой признак, но ни один вызов на него не смотрит. | Проверять ответ или ничего не возвращать.
+
+ALREADY_CHECKED
+en | The same check a second time | The condition is already decided earlier: by a decorator, a permission, a base class, every caller, or a line above. The second answer will be the same. | Delete the second check.
+ru | Лишняя повторная проверка | Условие уже проверено раньше: декоратором, правом доступа, базовым классом, всеми вызывающими или строкой выше. Второй раз ответ будет тем же. | Удалить повторную проверку.
+
+ALREADY_HANDLED
+en | An except that is not needed | The code around it already handles this error in the same way, or nothing inside the try can cause this error. | Delete the extra except.
+ru | Лишний except | Ошибку уже так же обрабатывает код снаружи, или внутри try она вообще не может возникнуть. | Удалить лишний except.
+
+DEAD_CHECK
+en | A condition that is never true | The condition is always false, so the code under it never runs. | Correct the condition, or delete that part of the code.
+ru | Условие, которое не сработает | Условие всегда ложно, поэтому код под ним не выполнится никогда. | Исправить условие или удалить ветку.
+
+= Database: speed | База данных: скорость
+
+N_PLUS_ONE
+en | A query for every row of a list | A loop over rows reads a related object, and Django asks the database for it each time. A hundred orders make a hundred extra queries. | Add select_related or prefetch_related.
+ru | Запрос на каждую строку списка | В цикле по записям читается связанный объект, и Django каждый раз идёт за ним в базу. Сто заказов дают сто лишних запросов. | Добавить select_related или prefetch_related.
+
+DRF_N_PLUS_ONE
+en | A serializer makes a query for every row | The serializer shows related objects, and the view did not load them before. | Add select_related or prefetch_related to the queryset of the view.
+ru | Сериализатор делает запрос на каждую строку | Сериализатор выводит связанные объекты, а view их заранее не загрузил. | Добавить select_related или prefetch_related в queryset view.
+
+SERIALIZER_QUERY
+en | A query inside a method of a serializer | A method of the serializer or a column of the admin page asks the database itself. In a list this happens again for every row. | Compute the value before, with annotate or prefetch_related.
+ru | Запрос внутри метода сериализатора | Метод сериализатора или колонка админки сами обращаются к базе. При выводе списка это повторяется для каждой строки. | Посчитать заранее через annotate или prefetch_related.
+
+QUERY_IN_LOOP
+en | A database query in a loop | Inside for or while the code calls filter, get, exists, count or create. | Get everything with one query before the loop. Create rows with bulk_create.
+ru | Запрос к базе в цикле | Внутри for или while выполняется filter, get, exists, count или create. | Получить всё одним запросом до цикла, создавать через bulk_create.
+
+QUERY_IN_PROPERTY
+en | A property of the model hides a query | A loop reads a property, and inside this property there is a query. | Compute the value with annotate, or load it before the loop.
+ru | Свойство модели тайно ходит в базу | В цикле читается property, внутри которого спрятан запрос. | Посчитать через annotate или загрузить заранее.
+
+SAVE_IN_LOOP
+en | Rows are saved one by one | In a loop every row is separately saved, deleted, read again or checked for uniqueness. | Use update, bulk_update or one query for all rows.
+ru | Сохранение по одной записи | В цикле каждая запись отдельно сохраняется, удаляется, перечитывается или проверяется на уникальность. | Использовать update, bulk_update или один запрос на всех.
+
+AGGREGATE_IN_PYTHON
+en | Python computes what the database can compute | A sum, a maximum or a count is made by going through loaded rows. The whole table goes into memory for one number. | Use aggregate, annotate or count.
+ru | Python считает то, что умеет база | Сумма, максимум или количество считаются перебором загруженных строк. Вся таблица попадает в память ради одного числа. | Использовать aggregate, annotate или count.
+
+LEN_OF_QUERYSET
+en | len instead of count | All rows are loaded only to learn how many there are. | Use count().
+ru | len вместо count | Чтобы узнать количество, загружаются все строки. | Использовать count().
+
+COUNT_FOR_EXISTS
+en | Counting instead of asking if there is one | The code counts all rows, but it only needs to know if there is at least one. | Use exists().
+ru | Подсчёт вместо проверки наличия | Код считает все строки, хотя нужно знать только, есть ли хоть одна. | Использовать exists().
+
+UNPAGINATED_LIST
+en | A list without pages | The API returns a whole big table at once. With time the answer becomes slow and heavy. | Add pagination_class.
+ru | Список без постраничной выдачи | API отдаёт сразу всю большую таблицу. Со временем ответ станет медленным и тяжёлым. | Добавить pagination_class.
+
+UNINDEXED_FILTER
+en | A search by a field without an index | The query filters or sorts by a field that has no index. In a small table this does not matter. | Add an index if the table is big.
+ru | Поиск по полю без индекса | Запрос фильтрует или сортирует по полю, для которого нет индекса. На маленькой таблице это неважно. | Добавить индекс, если таблица большая.
+
+= Correct data and requests at the same time | Целостность данных и одновременные запросы
+
+NO_TRANSACTION
+en | Two requests at the same time spoil the data | The code checks a condition and then writes, and a second request of the same kind comes in between. The result is a double row, a passed limit or a wrong balance. The rule also finds connected rows of which only a part is saved when the second write fails. | Use transaction.atomic with select_for_update, or a unique constraint in the database.
+ru | Два запроса одновременно портят данные | Код проверяет условие и потом пишет, но между этими шагами успевает второй такой же запрос. Так появляются дубли, превышенный лимит и неверный баланс. Сюда же входят связанные записи, из которых сохранится только часть, если на второй случится ошибка. | Поставить transaction.atomic и select_for_update или уникальное ограничение в базе.
+
+COUNTER_RACE
+en | A counter loses additions | A task, a webhook or a signal reads a number, adds to it in Python and saves it. Two runs at the same time add only once. | Compute in the database: update(n=F('n') + 1).
+ru | Счётчик теряет прибавления | Число читается, увеличивается в Python и сохраняется в задаче, вебхуке или сигнале. Два одновременных запуска прибавят только один раз. | Считать в базе: update(n=F('n') + 1).
+
+STALE_SAVE
+en | A save overwrites the changes of others | The code loads an object, waits a long time for another service and then saves the whole object. Everything others changed in that time is lost. | Save only your own fields with update_fields, or read the row again under a lock.
+ru | Сохранение затирает чужие изменения | Объект загрузили, долго ждали внешний сервис, потом сохранили целиком. Всё, что изменили другие за это время, пропало. | Сохранять только свои поля через update_fields или перечитать запись под блокировкой.
+
+STATE_NOT_SAVED
+en | A change is not saved | A field of the object is changed, but save is not called, or update_fields does not name this field. | Save the changed field.
+ru | Изменение не сохранено | Поле объекта поменяли, а save не вызвали или не указали это поле в update_fields. | Сохранить изменённое поле.
+
+STATUS_BEFORE_EFFECT
+en | The status is written before the work is done | The database already says "sent", and the sending comes after that. If it fails, the status stays wrong. | Change the status after the work succeeded.
+ru | Статус записан раньше дела | В базе уже «отправлено», а сама отправка идёт следом. Если она не удастся, статус останется неверным. | Менять статус после успешного действия.
+
+EXTERNAL_IN_TRANSACTION
+en | Something inside a transaction that does not belong there | Inside transaction.atomic the code starts a task, changes the cache or locks a whole table. When the transaction is undone, the database goes back, but the task and the cache do not. | Move it into transaction.on_commit.
+ru | Лишнее внутри транзакции | Внутри transaction.atomic запускается задача, меняется кэш или блокируется вся таблица. При откате база вернётся назад, а задача и кэш нет. | Перенести в transaction.on_commit.
+
+TASK_BEFORE_COMMIT
+en | A task starts before the data is saved | Celery gets the task before the transaction ends and may not find the row, because it is not saved yet. | Start the task with transaction.on_commit.
+ru | Задача стартует раньше сохранения | Celery получает задачу до конца транзакции и может не найти ещё не сохранённую запись. | Запускать через transaction.on_commit.
+
+SPLIT_COMMITS
+en | Only half of the work may be saved | Two connected steps write to the database without one common transaction. If the second fails, the first stays. | Put both steps into one transaction.atomic.
+ru | Действие сохранено наполовину | Два связанных шага пишут в базу без общей транзакции. Если второй упадёт, первый останется. | Обернуть оба шага в одну transaction.atomic.
+
+NON_IDEMPOTENT_HANDLER
+en | A repeated event works twice | A webhook or a task can arrive again, and the code creates the row, adds the money or sends the letter once more. | Store the key of the event and skip repeats.
+ru | Повторное событие сработает дважды | Вебхук или задачу могут прислать ещё раз, и код снова создаст запись, начислит или отправит письмо. | Запоминать ключ события и пропускать повторы.
+
+EVENT_ORDER
+en | A late event brings an old status back | The status from the event is written without a comparison with the current one. An event that comes late moves the status back. | Allow only steps forward.
+ru | Опоздавшее событие возвращает старый статус | Статус из события записывается без сравнения с текущим. Событие, пришедшее с опозданием, откатит его назад. | Разрешать только переход вперёд.
+
+SHARED_STATE_WITHOUT_LOCK
+en | Threads change shared data without a lock | Several threads write to one variable of a module, a class or an object. | Add a lock, or remove the shared data.
+ru | Потоки меняют общие данные без блокировки | Несколько потоков пишут в одну переменную модуля, класса или объекта. | Добавить блокировку или убрать общее состояние.
+
+FLAG_NOT_RESET
+en | A flag stays on after an error | A sign like is_processing is set to True, but it is not reset in finally. After an error it stays on. | Reset the flag in finally.
+ru | Флаг остаётся включённым после ошибки | Признак вроде is_processing ставится в True, а снимается не в finally. После ошибки он так и останется включённым. | Снимать флаг в finally.
+
+UTC_DAY
+en | "Today" is taken in UTC | The day comes from timezone.now().date(), but the project lives in another time zone. For some hours around midnight this is the wrong day. | Use timezone.localdate().
+ru | «Сегодня» считается по UTC | День берётся через timezone.now().date(), хотя проект живёт в другом часовом поясе. Около полуночи день будет чужим. | Использовать timezone.localdate().
+
+= Access and security | Доступ и безопасность
+
+OBJECT_NOT_FILTERED
+en | Somebody can open a record of another person | The object is taken by an id from the request, and nobody checks the owner. It is enough to send another id. | Search only among the records of the user: filter(user=request.user).
+ru | Можно открыть чужую запись | Объект берётся по id из запроса, и владелец не проверяется. Достаточно подставить чужой id. | Искать среди записей пользователя: filter(user=request.user).
+
+QUERYSET_NOT_FILTERED
+en | A list shows records of other people | The view returns the records of all users, without a filter. | Limit get_queryset to the current user.
+ru | Список показывает чужие записи | View отдаёт записи всех пользователей без фильтра. | Ограничить get_queryset текущим пользователем.
+
+WRITABLE_OWNER
+en | The client chooses the owner | The field user or owner can be written through a serializer or a form. A record can be given to another person. | Make the field read_only and set the owner in the code.
+ru | Клиент сам выбирает владельца | Поле user или owner в сериализаторе или форме открыто для записи. Запись можно приписать другому человеку. | Сделать поле read_only и ставить владельца в коде.
+
+MASS_ASSIGNMENT
+en | All fields of the request go into the model | The whole request.data is passed to the model. The client can also change what they must not change, for example is_staff. | Take only checked fields from validated_data.
+ru | Все поля запроса пишутся в модель | В модель передаётся request.data целиком. Клиент может изменить и то, что не должен, например is_staff. | Брать только проверенные поля из validated_data.
+
+ALL_FIELDS
+en | A serializer returns all fields | It has fields = "__all__". A new field of the model gets into the API at once. | List the fields by name.
+ru | Сериализатор отдаёт все поля | Указано fields = "__all__". Новое поле модели сразу попадёт в API. | Перечислить поля явно.
+
+ALLOW_ANY
+en | An address is open to everybody | The endpoint has AllowAny or an empty list of permissions. | Set the right permission, or confirm that the address is public.
+ru | Адрес открыт для всех | У эндпоинта AllowAny или пустой список прав. | Поставить нужное право или подтвердить, что адрес публичный.
+
+CSRF_EXEMPT
+en | The protection against forged requests is off | A view that knows the user by a cookie is marked with csrf_exempt. Another site can send a request in the name of the user. | Remove csrf_exempt.
+ru | Отключена защита от поддельных запросов | View с входом по cookie помечен csrf_exempt. Чужой сайт может отправить запрос от имени пользователя. | Убрать csrf_exempt.
+
+NO_CSRF_TOKEN
+en | A form without a CSRF token | A POST form in a template has no csrf_token. Django will not accept it. | Add {% csrf_token %}.
+ru | В форме нет токена CSRF | POST-форма в шаблоне без csrf_token, Django её не примет. | Добавить {% csrf_token %}.
+
+XSS
+en | Text is shown as HTML without cleaning | Escaping is off in a template or on a page: safe, autoescape off, innerHTML. If the text comes from a user, it can contain a script. | Show it as text, or clean the HTML.
+ru | Текст выводится как HTML без очистки | В шаблоне или на странице отключено экранирование: safe, autoescape off, innerHTML. Если текст пришёл от пользователя, в нём может быть скрипт. | Выводить как текст или очищать HTML.
+
+SECRET_LITERAL
+en | A password or a key in the code | A token, a password or an address with a password is written in the file. It stays in the history of git. | Move it into an environment variable, and replace the key.
+ru | Пароль или ключ в коде | Токен, пароль или адрес с паролем записан прямо в файле и останется в истории git. | Вынести в переменную окружения, ключ заменить.
+
+LOG_REQUEST_DATA
+en | Personal data gets into the log | The whole request, a token, a password or a whole object is written to the log. | Write only the safe fields you need.
+ru | Личные данные попадают в лог | В лог пишется запрос целиком, токен, пароль или весь объект. | Писать только нужные безопасные поля.
+
+TOKEN_IN_STORAGE
+en | A token is kept in localStorage | Every script on the page can read it. | Keep it in a cookie with HttpOnly.
+ru | Токен хранится в localStorage | Любой скрипт на странице сможет его прочитать. | Хранить в cookie с HttpOnly.
+
+DEBUG_ON
+en | Debug mode is on | DEBUG = True stands in settings that a real site may use. Visitors would see code and settings. | Take the value from the environment, with False as the default.
+ru | Включён режим отладки | DEBUG = True стоит в настройках, с которыми может работать сайт. Посетители увидят код и настройки. | Брать значение из окружения, по умолчанию False.
+
+= Django, DRF, Celery: the code will not work as it was meant | Django, DRF, Celery: код не сработает так, как задумано
+
+UNKNOWN_MEMBER
+en | A name that does not exist | The code names a field, an attribute, an argument, a template or a path of a module that the project does not have. It is a misspelling, or something was renamed. The code fails when this line runs. | Correct the name.
+ru | Имя, которого нет | Код называет поле, атрибут, аргумент, шаблон или путь к модулю, которых в проекте нет: опечатка или остаток после переименования. Упадёт при выполнении. | Исправить имя.
+
+ROUTE_MISMATCH
+en | An address and a view do not fit together | A link or a form uses a method the view does not answer, or a route with another name or other arguments. | Correct the route or the link.
+ru | Адрес и view не подходят друг другу | Ссылка или форма обращается методом, на который view не отвечает, либо к маршруту с другим именем или аргументами. | Исправить маршрут или ссылку.
+
+FRAMEWORK_IGNORES
+en | The framework will not read this | A setting, a method or a check is written, but this version of Django, DRF or Pydantic does not use it. Example: the validators of a model field do not run on an ordinary save. | Write it the way this version expects, or call the check yourself.
+ru | Фреймворк этого не прочитает | Настройка, метод или проверка написаны, но эта версия Django, DRF или Pydantic их не использует. Пример: validators модели не запускаются при обычном save. | Написать так, как ждёт эта версия, или вызвать проверку самому.
+
+CONTRACT_BROKEN
+en | The framework calls this code in another way | A signal receiver without **kwargs, or an address that a route above it takes first. | Correct the parameters or the order of the routes.
+ru | Фреймворк вызовет код не так | Обработчик сигнала без **kwargs, или адрес, который перехватывает маршрут выше. | Исправить параметры или порядок маршрутов.
+
+VALIDATOR_CHECKS_NOTHING
+en | A check that forbids nothing | A clean or validate method never gives an error. | Add raise ValidationError, or delete the method.
+ru | Проверка, которая ничего не запрещает | Метод clean или validate никогда не выдаёт ошибку. | Добавить raise ValidationError или удалить метод.
+
+DECORATOR_ORDER
+en | Decorators in the wrong order | For example, the access check stands above the decorator that registers the function, so it does not work. Or a page of one user is cached for everybody. | Change the order.
+ru | Декораторы стоят не в том порядке | Например, проверка доступа стоит снаружи декоратора, который регистрирует функцию, и потому не работает. Или страница пользователя кэшируется общей для всех. | Поменять порядок.
+
+TASK_CONTRACT
+en | A task gets the wrong values | The call does not fit the task: another order of arguments, a missing key, or the label for people instead of the code. | Make the call and the task fit.
+ru | Задаче передают не то | Вызов задачи не совпадает с самой задачей: другой порядок аргументов, нет нужного ключа, вместо кода передана подпись для людей. | Привести вызов и задачу к одному виду.
+
+CHANGED_RETURN
+en | A function now returns something else | The type of the answer has changed, and the callers still expect the old one. | Update all callers.
+ru | Функция стала возвращать другое | Тип ответа изменился, а вызывающий код ждёт прежний. | Обновить все вызовы.
+
+ENV_VARIABLE
+en | An environment variable nobody explains | The program needs a variable that neither the example of .env nor the start settings name. The rule also finds a setting that nobody reads. | Describe the variable, or remove the extra one.
+ru | Переменная окружения нигде не описана | Программе нужна переменная, о которой не сказано ни в примере .env, ни в настройках запуска. Сюда же входит настройка, которую никто не читает. | Описать переменную или убрать лишнюю.
+
+= Errors, failures and other services | Ошибки, сбои и внешние сервисы
+
+SWALLOWED_ERROR
+en | An error is swallowed | A broad except says nothing or only writes to the log, and the program goes on with a wrong or empty result. | Catch the exact error, and stop the action.
+ru | Ошибка проглочена | Широкий except молчит или только пишет в лог, а программа идёт дальше с испорченным или пустым результатом. | Ловить конкретную ошибку и останавливать действие.
+
+ERROR_LOST_CAUSE
+en | The cause of an error is lost | A new error hides the first one, or the function returns {'error': ...} and nobody reads it. | Write raise ... from error, and check the answer.
+ru | Причина ошибки потеряна | Новая ошибка скрывает исходную, или функция возвращает {'error': ...}, которое никто не читает. | Писать raise ... from error и проверять ответ.
+
+EXCEPT_ORDER
+en | A broad except comes first | except Exception catches everything, and the more exact except below it never works. | Put the exact except first.
+ru | Широкий except стоит первым | except Exception перехватывает всё, и более точный except ниже не сработает. | Поставить точный except выше.
+
+HTTP_WITHOUT_TIMEOUT
+en | A request without a time limit | When the other service hangs, your process hangs too. | Pass timeout.
+ru | Запрос без предела ожидания | Если внешний сервис зависнет, вместе с ним зависнет и ваш процесс. | Указать timeout.
+
+HTTP_IN_LOOP
+en | A request to a service in a loop | The code calls another service separately for every item. It is slow and soon reaches the limits of that service. | Use one call for many items, or a queue.
+ru | Запрос к сервису в цикле | Внешний сервис вызывается отдельно для каждого элемента. Это медленно и упирается в его лимиты. | Использовать пакетный вызов или очередь.
+
+UNBOUNDED_RETRY
+en | Attempts without an end | After an error the code tries again, and nothing limits the number of attempts. | Set a limit and a pause between attempts.
+ru | Бесконечные повторы | При ошибке код пробует снова без ограничения числа попыток. | Задать предел и паузу между попытками.
+
+CONTEXT_MANAGER
+en | A file or a connection stays open after an error | The closing does not stand in finally, or the data is read after the closing. | Use with.
+ru | Файл или соединение не закроется при ошибке | Закрытие стоит не в finally, или данные читаются уже после закрытия. | Использовать with.
+
+ASYNC_MISUSE
+en | A mistake in async code | An async function is called without await, so it never runs. | Add await.
+ru | Ошибка в async-коде | Асинхронную функцию вызвали без await, поэтому она не выполнится. | Добавить await.
+
+BLOCKING_IN_ASYNC
+en | A slow operation stops the async server | Inside async def there is an ordinary database query or a heavy computation. While it runs, all other requests wait. | Use the async ORM or sync_to_async.
+ru | Медленная операция останавливает async-сервер | Внутри async def обычный запрос к базе или тяжёлый расчёт. Пока он идёт, ждут все остальные запросы. | Использовать асинхронный ORM или sync_to_async.
+
+THREAD_LIFECYCLE
+en | Nobody looks after a thread | A thread starts on import or inside a request, and nobody looks at its result. | Move the work into a task queue.
+ru | Поток без присмотра | Поток запускается при импорте или внутри запроса, и за его результатом никто не следит. | Перенести в очередь задач.
+
+= Tests | Тесты
+
+ENDPOINT_TESTS
+en | A new address has no important test | For a new address with private data no test was found in which another user gets 403 or 404. This does not mean that the code has no check: there is no test for it. | Add such a test.
+ru | У нового адреса нет нужных тестов | Для нового адреса с личными данными не найден тест, где другой пользователь получает 403 или 404. Это не значит, что проверки нет в коде: нет теста на неё. | Добавить такой тест.
+
+NO_DENIAL_TEST
+en | No test of a refusal | For a new address with private data there is no test in which another user is refused. The report shows it under the code ENDPOINT_TESTS. | Add a test of the refusal.
+ru | Нет теста отказа | Для нового адреса с личными данными нет теста, где чужому пользователю отказано. В отчёте выводится под кодом ENDPOINT_TESTS. | Добавить тест отказа.
+
+NO_QUERY_COUNT_TEST
+en | No test for the number of queries | For a new list there is no test that would notice extra database queries. The report shows it under the code ENDPOINT_TESTS. | Add assertNumQueries.
+ru | Нет теста на число запросов | Для нового списка нет теста, который заметит лишние запросы к базе. В отчёте выводится под кодом ENDPOINT_TESTS. | Добавить assertNumQueries.
+
+CHANGE_NOT_RUN
+en | No test runs the changed code | This rule works in the command raccode tests. It runs the tests and shows the lines they did not reach. | Add a test that goes this way.
+ru | Изменённый код не выполняет ни один тест | Правило работает в команде raccode tests: запускает тесты и показывает строки, до которых они не дошли. | Добавить тест на этот путь.
+
+CHANGE_NOT_CAUGHT
+en | The tests do not notice a fault | The command raccode tests puts a small mistake into the changed code. If the tests still pass, they check the wrong thing. | Check the result in the test, not only the call.
+ru | Тесты не замечают поломку | Команда raccode tests вносит в изменённый код небольшую ошибку. Если тесты всё равно проходят, они проверяют не то. | Проверить в тесте результат, а не только вызов.
+
+TEST_PROVES_NOTHING
+en | A test that always passes | The check is true whatever the program does: a comparison without meaning, an empty test, or the tested function itself is replaced by a stand-in. | Check a real result.
+ru | Тест проходит всегда | Проверка верна при любом поведении программы: сравнение без смысла, пустой тест, проверяемая функция заменена заглушкой. | Проверять настоящий результат.
+
+DUPLICATE_TEST
+en | This test already exists | A new test, fixture or helper repeats an existing one. | Keep one.
+ru | Такой тест уже есть | Новый тест, фикстура или помощник повторяет существующий. | Оставить один.
+
+SAME_PATH_ROWS
+en | Extra rows of parametrize | Several sets of data check the same thing. | Keep one, and replace the others with values at the limits.
+ru | Лишние строки parametrize | Несколько наборов данных проверяют одно и то же. | Оставить один, остальные заменить граничными случаями.
+
+ASSERT_SWALLOWED
+en | A failed check is hidden | The assert stands inside try, and except hides its error. The test passes although the check failed. | Remove the try around the assert.
+ru | Проваленная проверка спрятана | assert стоит внутри try, и except скрывает его ошибку. Тест проходит, хотя проверка не выполнена. | Убрать try вокруг assert.
+
+TEST_SKIPPED
+en | A test is switched off | There is a skip or an xfail without an end, or an only that stops all other tests from running. | Bring the test back, or delete it.
+ru | Тест отключён | Стоит skip или xfail без срока, либо only, из-за которого остальные тесты не запускаются. | Вернуть тест или удалить.
+
+MOCK_RECURSION
+en | A stand-in calls itself | side_effect calls the same function that was replaced. The test never ends or stops with RecursionError. | Keep the real function in a variable before you replace it.
+ru | Заглушка вызывает сама себя | side_effect вызывает ту же функцию, которую подменили. Тест уйдёт в бесконечную рекурсию. | Сохранить настоящую функцию до подмены.
+
+= Migrations | Миграции
+
+MISSING_MIGRATION
+en | A migration is forgotten | The model has changed, and there is no migration. | Run makemigrations.
+ru | Забыта миграция | Модель изменена, а миграции нет. | Выполнить makemigrations.
+
+MIGRATION_INCOMPATIBLE
+en | A migration breaks the version that still runs | It deletes or renames a field or a table that the running code still uses. | Split it into two releases.
+ru | Миграция ломает работающую старую версию | Удаляется или переименовывается поле либо таблица, которыми ещё пользуется запущенный код. | Разбить на два выпуска.
+
+MIGRATION_NOT_NULL
+en | A required field without a value | A field that cannot be empty is added, and the existing rows have no value for it. | Set a default, or allow null first.
+ru | Обязательное поле без значения | Добавляется поле, которое не может быть пустым, а для существующих строк значения нет. | Задать default или сначала разрешить null.
+
+MIGRATION_NO_REVERSE
+en | A migration cannot be undone | RunPython or RunSQL has no reverse action. | Add reverse_code or reverse_sql.
+ru | Миграцию нельзя откатить | У RunPython или RunSQL нет обратного действия. | Добавить reverse_code или reverse_sql.
+
+= Rules of the project and service messages | Правила проекта и служебные сообщения
+
+PROJECT_RULE
+en | A rule of the team is broken | The line fits a check that the team itself wrote for this project. | Do what that rule says.
+ru | Нарушено правило команды | Строка подходит под проверку, которую команда сама написала для этого проекта. | Сделать так, как сказано в правиле.
+
+PROJECT_RULES_CHANGED
+en | The settings of the review have changed | The branch changes a file that switches checks on and off. | Agree on it with the team.
+ru | Изменены настройки ревью | Ветка меняет файл, который включает и выключает проверки. | Согласовать с командой.
+
+ALLOW_COMMENT
+en | A comment that switches nothing off | The branch adds a comment like review-check: allow, but exceptions are taken from the base branch here. It has no effect and only stays in the code. | Delete it. To switch off one line, use noqa with the number of the rule.
+ru | Комментарий, который ничего не отключает | В код добавлен комментарий вида review-check: allow, но исключения здесь берутся из базовой ветки. Он не действует и только остаётся в коде. | Удалить. Одну строку отключает noqa с номером правила.
+
+CHECKS_SKIPPED
+en | A file was not checked completely | The file is too complicated, or the time ran out. This is not a mistake in the code. | Read this file yourself.
+ru | Файл проверен не полностью | Файл слишком сложный, или закончилось время. Это не ошибка в коде. | Посмотреть этот файл глазами.
+
+= Docker, CI, dependencies | Docker, CI, зависимости
+
+DOCKERFILE
+en | A Dockerfile does not fit the project | It copies a file that does not exist or that .dockerignore leaves out, or it names a stage or an argument that is not there. | Correct the path or the name.
+ru | Dockerfile не подходит к проекту | Копируется файл, которого нет или который исключён в .dockerignore, названа несуществующая стадия или аргумент. | Исправить путь или имя.
+
+COMPOSE
+en | A mistake in a compose file | It names a service, a file, a volume or a port that is not there. | Correct the name, or add what is missing.
+ru | Ошибка в docker compose | Назван сервис, файл, том или порт, которых нет. | Исправить имя или добавить недостающее.
+
+CI_PIPELINE
+en | A mistake in a CI job | A job uses a file, an artifact, a variable or a make target that does not exist. | Correct the name or the path.
+ru | Ошибка в сборке CI | Задание обращается к файлу, артефакту, переменной или цели make, которых нет. | Исправить имя или путь.
+
+DEPS
+en | Versions do not fit together | A version of Python, of an image or of a package gets no more updates, or differs between files. | Use one supported version everywhere.
+ru | Версии не подходят друг другу | Версия Python, образа или пакета больше не поддерживается либо отличается в разных файлах. | Привести к одной поддерживаемой версии.
+
+= Bash scripts | Скрипты bash
+
+SHELL
+en | A script starts something that does not exist | The script calls a file the repository does not have. The rule also finds places where a step failed and the script goes on. | Correct the path, and add set -euo pipefail.
+ru | Скрипт запускает то, чего нет | Скрипт вызывает файл, которого в репозитории нет. Сюда же входят случаи, когда шаг упал, а скрипт пошёл дальше. | Исправить путь и добавить set -euo pipefail.
+
+SH_NO_STRICT
+en | A script does not stop on an error | There is no set -e: after a failed command the next one runs. | Add set -euo pipefail.
+ru | Скрипт не останавливается на ошибке | Нет set -e: после упавшей команды выполняется следующая. | Добавить set -euo pipefail.
+
+SH_RM_RF_VARIABLE
+en | A dangerous delete | rm -r uses a variable that may be empty. Then it deletes the wrong files. | Write "${VAR:?}", or check the path.
+ru | Опасное удаление | rm -r по переменной, которая может оказаться пустой. Тогда удалится не то. | Писать "${VAR:?}" или проверить путь.
+
+SH_CURL_PIPE_SHELL
+en | A download is run at once | A script from the internet runs without any check. | Download it, compare the hash, then run it.
+ru | Скачанное сразу выполняется | Скрипт из интернета запускается без проверки. | Скачать, сверить хеш, потом запускать.
+
+SH_CURL_FLAGS
+en | curl does not notice an error | Without --fail the error page of a server is taken for the file. Without --max-time the request may hang. | Add --fail and --max-time.
+ru | curl не замечает ошибку | Без --fail страница с ошибкой сервера принимается за нужный файл, без --max-time запрос может висеть. | Добавить --fail и --max-time.
+
+SH_HTTP_DOWNLOAD
+en | A download without encryption | The file comes over http, and somebody on the way can replace it. | Use https.
+ru | Загрузка без шифрования | Файл скачивается по http, его могут подменить по дороге. | Использовать https.
+
+SH_INSECURE_TLS
+en | The certificate check is off | curl -k and similar options: the script trusts any server. | Remove the option, and add the right certificate.
+ru | Отключена проверка сертификата | curl -k и подобные: скрипт поверит любому серверу. | Убрать ключ, добавить нужный сертификат.
+
+SH_SECRET_LITERAL
+en | A password in a script | A password or a token is written in the file. | Take it from the environment or from a secret store.
+ru | Пароль в скрипте | Пароль или токен записан прямо в файле. | Брать из окружения или хранилища.
+
+SH_FIXED_TMP
+en | A fixed name in the temporary folder | Two runs, or a file of somebody else with this name, get in the way of each other. | Use mktemp.
+ru | Постоянное имя во временной папке | Два запуска или чужой файл с тем же именем помешают друг другу. | Использовать mktemp.
+
+SH_WORLD_WRITABLE
+en | Everybody can change the file | The rights are 777 or similar. | Give rights only to the user who needs them.
+ru | Файл могут менять все | Права 777 или подобные. | Дать права только нужному пользователю.

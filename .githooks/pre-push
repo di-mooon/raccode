@@ -1,0 +1,17 @@
+#!/bin/sh
+# Before a push: ci/check_package.py --base origin/main, which also checks that the version of the package
+# is raised if the package changed. Switch on: git config core.hooksPath .githooks
+# An absolute core.hooksPath (some tools set one for a worktree) makes git run the hook of another clone or
+# worktree: pass the work to the copy of this worktree, so that its own checks run.
+own="$(git rev-parse --show-toplevel 2>/dev/null)/.githooks/pre-push"
+if [ -z "$OWN_GITHOOK" ] && [ -f "$own" ] && ! [ "$own" -ef "$0" ]; then
+  echo "pre-push: core.hooksPath leads to another clone ($0); started $own. To fix: git config core.hooksPath .githooks" >&2
+  OWN_GITHOOK=1 exec sh "$own" "$@"
+fi
+git rev-parse --verify -q origin/main >/dev/null || exit 0
+py=python; command -v python >/dev/null 2>&1 || py=python3
+for own in .venv/bin/python .venv/Scripts/python.exe; do [ -x "$own" ] && py=$own; done   # of `uv sync`
+command -v "$py" >/dev/null 2>&1 || { echo "pre-push: no Python, the check of the package is skipped" >&2; exit 0; }
+"$py" ci/check_package.py --base origin/main >&2 && exit 0
+echo "pre-push: the push is stopped: ci/check_package.py --base origin/main found violations (lines above). Fix them, commit and push again." >&2
+exit 1
